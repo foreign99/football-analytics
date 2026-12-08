@@ -36,19 +36,19 @@ STORY_1_SCRIPT: list[tuple[str, str]] = [
     ),
     (
         "shift",
-        "After Casemiro left, Ancelotti dropped Toni Kroos deeper. People thought his legs were gone. Instead, his passes per ninety jumped three straight seasons, hitting 102.4 at age thirty-four.",
+        "After Casemiro left in 2022, Ancelotti dropped Toni Kroos deeper. People thought his legs were gone. Instead, his La Liga passes per ninety climbed three straight years, peaking at 102.4 at age thirty-four.",
     ),
     (
         "madrid",
-        "Across forty-five Real Madrid matches, Kroos hit 147 switches over thirty-five meters. More than Modric and Casemiro combined, all from this left pocket.",
+        "Across forty-five tracked Madrid games from 2014 to 2021, Kroos averaged 3.4 switches per ninety—nearly double Modric—with over a third of his passes coming from this left pocket. Modric created more threat near goal; Kroos controlled everything behind him.",
     ),
     (
         "euro",
-        "Even at Euro 2024, his final tournament: eighty-seven progressive passes and 90.4 percent accuracy under pressure.",
+        "Even in his final tournament at Euro 2024: eighty-seven open-play progressive passes and 90.4 percent accuracy under pressure.",
     ),
     (
         "outro",
-        "Superstars win moments. Controllers win titles. Follow for Part Two, where we find who in Europe can actually replace him.",
+        "Superstars win moments. Controllers win titles. Follow for Part Two—we use data to find who in Europe actually replaces him.",
     ),
 ]
 

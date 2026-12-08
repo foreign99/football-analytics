@@ -1,0 +1,38 @@
+{
+  "source": "FBref / Opta (La Liga)",
+  "player": "Toni Kroos",
+  "club": "Real Madrid",
+  "notes": "External seasonal totals cited separately from StatsBomb Open Data event engine. passes_per_90 is deterministically derived as passes_attempted / (minutes / 90).",
+  "seasons": [
+    {
+      "season": "2021-22",
+      "era": "With Casemiro (KCM)",
+      "matches": 28,
+      "starts": 25,
+      "minutes": 2103,
+      "passes_attempted": 2176,
+      "pass_completion_pct": 95.1,
+      "passes_per_90": 93.1
+    },
+    {
+      "season": "2022-23",
+      "era": "Post-Casemiro deeper #6",
+      "matches": 30,
+      "starts": 25,
+      "minutes": 2155,
+      "passes_attempted": 2369,
+      "pass_completion_pct": 94.4,
+      "passes_per_90": 98.9
+    },
+    {
+      "season": "2023-24",
+      "era": "Final season (Liga + UCL double)",
+      "matches": 33,
+      "starts": 24,
+      "minutes": 2124,
+      "passes_attempted": 2417,
+      "pass_completion_pct": 94.7,
+      "passes_per_90": 102.4
+    }
+  ]
+}
