@@ -22,7 +22,8 @@ matplotlib.use("Agg")
 
 DEFAULT_DB = Path(__file__).resolve().parents[2] / "data" / "processed" / "euro2024_germany.duckdb"
 DEFAULT_OUT = Path(__file__).resolve().parents[2] / "outputs" / "kroos_zone_euro2024.png"
-DEFAULT_REEL_OUT = Path(__file__).resolve().parents[2] / "outputs" / "kroos_zone_reel_9x16.png"
+REELS_DIR = Path(__file__).resolve().parents[2] / "reels" / "01-the-kroos-vacuum"
+DEFAULT_REEL_OUT = REELS_DIR / "kroos_zone_reel_9x16.png"
 
 BG_COLOR = "#0F1419"
 PITCH_COLOR = "#161D24"
@@ -373,7 +374,7 @@ if __name__ == "__main__":
         euro_con.close()
     euro_reel = plot_kroos_reel_vertical(
         euro_events,
-        output_path=DEFAULT_OUT.parent / "kroos_zone_euro2024_reel_9x16.png",
+        output_path=REELS_DIR / "kroos_zone_euro2024_reel_9x16.png",
         subtitle="Euro 2024 Final Tournament (5 Matches)",
     )
     print(f"Saved Euro 2024 Reel chart to {euro_reel}")
@@ -388,7 +389,7 @@ if __name__ == "__main__":
             rm_con.close()
         rm_reel = plot_kroos_reel_vertical(
             rm_events,
-            output_path=DEFAULT_OUT.parent / "kroos_real_madrid_reel_9x16.png",
+            output_path=REELS_DIR / "kroos_real_madrid_reel_9x16.png",
             title="KROOS AT REAL MADRID",
             subtitle=f"Open-Play Progression & Switches ({rm_matches} Big Matches)",
             footer_note="Data: StatsBomb Open Data (La Liga + UCL Finals) | Verified",

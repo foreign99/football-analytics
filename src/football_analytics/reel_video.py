@@ -32,9 +32,10 @@ ACCENT_CYAN = (56, 189, 248)
 BAR_MUTED = (74, 85, 104)
 
 ROOT = Path(__file__).resolve().parents[2]
-MADRID_IMG = ROOT / "outputs" / "kroos_real_madrid_reel_9x16.png"
-EURO_IMG = ROOT / "outputs" / "kroos_zone_euro2024_reel_9x16.png"
-DEFAULT_MP4 = ROOT / "outputs" / "01_the_kroos_vacuum_reel.mp4"
+REELS_DIR = ROOT / "reels" / "01-the-kroos-vacuum"
+MADRID_IMG = REELS_DIR / "kroos_real_madrid_reel_9x16.png"
+EURO_IMG = REELS_DIR / "kroos_zone_euro2024_reel_9x16.png"
+DEFAULT_MP4 = REELS_DIR / "01_the_kroos_vacuum_reel.mp4"
 
 
 def _load_font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:

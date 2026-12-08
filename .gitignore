@@ -8,3 +8,4 @@ data/processed/*.parquet
 data/processed/*.duckdb
 *.egg-info/
 .ipynb_checkpoints/
+reels/

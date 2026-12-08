@@ -43,12 +43,8 @@ All 45 post-2014 Real Madrid matches in StatsBomb Open Data (including 11 El Cl�
 
 > **Key Finding:** Across 45 Real Madrid matches, Kroos completed **147 open-play switches > 35m**—more than Luka Modrić (72) and Casemiro (73) **combined**—with **36.2%** of all his passes coming from the Left Half-Space ("Kroos Zone").
 
-### 9:16 Vertical Instagram Reel Visuals & Voiced MP4 (1080×1920, 30 fps)
-- **Animated Reel MP4 (with Neural Voiceover + Burned-In & Embedded Captions):** [`outputs/01_the_kroos_vacuum_reel.mp4`](outputs/01_the_kroos_vacuum_reel.mp4)
-- **Subtitle Track (SRT):** [`outputs/01_the_kroos_vacuum_reel.srt`](outputs/01_the_kroos_vacuum_reel.srt)
-- [`outputs/kroos_real_madrid_reel_9x16.png`](outputs/kroos_real_madrid_reel_9x16.png)
-- [`outputs/kroos_zone_euro2024_reel_9x16.png`](outputs/kroos_zone_euro2024_reel_9x16.png)
-- Story #1 Reel Script: [`stories/01-the-kroos-vacuum-reel.md`](stories/01-the-kroos-vacuum-reel.md)
+### Private Reels Workspace (`reels/` — gitignored)
+Rendered 9:16 Instagram Reels (`.mp4`, `.srt`, vertical frames, scripts, and `metadata.json`) are generated into `reels/` and tracked in a separate **private** repository (`football-analytics-reels`) for version control and future Instagram publishing workflows.
 
 ---
 
