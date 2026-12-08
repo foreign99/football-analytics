@@ -84,61 +84,61 @@ def _draw_centered(
     draw.text(((WIDTH - text_w) // 2, y), text, font=font, fill=color)
 
 
-def _render_hook_frame(t: float, fonts: dict[str, ImageFont.FreeTypeFont]) -> Image.Image:
-    """Scene 1 (0-4.0s): Pattern-interrupt hook."""
+def _render_hook_frame(
+    t: float, fonts: dict[str, ImageFont.FreeTypeFont], channel_name: str = ""
+) -> Image.Image:
+    """Scene 1: Fast pattern-interrupt hook (no placeholder branding)."""
     img = Image.new("RGB", (WIDTH, HEIGHT), BG)
     draw = ImageDraw.Draw(img)
 
-    # Top subtle badge
-    a_badge = _ease_out_cubic(t / 0.45)
-    _draw_centered(
-        draw, "VERIFIED FOOTBALL ANALYTICS", 390, fonts["tag"], _blend(BG, ACCENT_CYAN, a_badge)
-    )
+    if channel_name:
+        a_badge = _ease_out_cubic(t / 0.35)
+        _draw_centered(
+            draw, channel_name.upper(), 390, fonts["tag"], _blend(BG, ACCENT_CYAN, a_badge)
+        )
 
-    # Animated gold divider
-    bar_w = int(280 * _ease_out_cubic(t / 0.6))
+    bar_w = int(200 * _ease_out_cubic(t / 0.45))
     if bar_w > 0:
         draw.rectangle(
-            [(WIDTH - bar_w) // 2, 460, (WIDTH + bar_w) // 2, 468],
+            [(WIDTH - bar_w) // 2, 465, (WIDTH + bar_w) // 2, 471],
             fill=ACCENT_GOLD,
         )
 
     lines = [
-        ("REAL MADRID SIGNED", 540, 0.25, TEXT_PRIMARY),
-        ("THE BEST ATTACKERS", 650, 0.55, TEXT_PRIMARY),
-        ("IN THE WORLD.", 760, 0.85, TEXT_PRIMARY),
+        ("REAL MADRID SIGNED", 545, 0.15, TEXT_PRIMARY),
+        ("THE BEST ATTACKERS", 650, 0.38, TEXT_PRIMARY),
+        ("ON EARTH.", 755, 0.60, TEXT_PRIMARY),
     ]
     for text, y_target, start, col in lines:
-        p = _ease_out_cubic((t - start) / 0.45)
+        p = _ease_out_cubic((t - start) / 0.35)
         if p > 0:
-            y = int(y_target + (1.0 - p) * 35)
+            y = int(y_target + (1.0 - p) * 28)
             _draw_centered(draw, text, y, fonts["h1"], _blend(BG, col, p))
 
-    # Punchline slam at t = 1.65s
-    p_slam = _ease_out_cubic((t - 1.65) / 0.45)
+    # Clean, border-light punchline card
+    p_slam = _ease_out_cubic((t - 1.25) / 0.38)
     if p_slam > 0:
-        y_box = int(960 + (1.0 - p_slam) * 40)
+        y_box = int(950 + (1.0 - p_slam) * 32)
         draw.rounded_rectangle(
-            [80, y_box, WIDTH - 80, y_box + 260],
-            radius=28,
+            [100, y_box, WIDTH - 100, y_box + 230],
+            radius=24,
             fill=_blend(BG, CARD_BG, p_slam),
-            outline=_blend(BG, ACCENT_GOLD, p_slam),
-            width=4,
+            outline=_blend(BG, ACCENT_GOLD, p_slam * 0.55),
+            width=2,
         )
         _draw_centered(
-            draw, "SO WHY DID THEY", y_box + 42, fonts["h2"], _blend(BG, ACCENT_GOLD, p_slam)
+            draw, "SO WHY DID THEY", y_box + 36, fonts["h2"], _blend(BG, ACCENT_GOLD, p_slam)
         )
         _draw_centered(
-            draw, "LOSE CONTROL?", y_box + 122, fonts["h1_sm"], _blend(BG, TEXT_PRIMARY, p_slam)
+            draw, "LOSE CONTROL?", y_box + 112, fonts["h1_sm"], _blend(BG, TEXT_PRIMARY, p_slam)
         )
 
-    # Teaser subtext at t = 2.4s
-    p_sub = _ease_out_cubic((t - 2.4) / 0.5)
+    p_sub = _ease_out_cubic((t - 1.95) / 0.4)
     if p_sub > 0:
         _draw_centered(
             draw,
-            "The answer started 50 yards behind them.",
-            1320,
+            "Look 50 yards behind them.",
+            1270,
             fonts["body"],
             _blend(BG, TEXT_SECONDARY, p_sub),
         )
@@ -241,70 +241,67 @@ def _render_chart_spotlight(
         bg_layer = Image.new("RGB", (WIDTH, HEIGHT), BG)
         frame = Image.blend(bg_layer, frame, fade)
 
-    # Floating verified callout banner near top-middle
-    p_pill = _ease_out_cubic((t - 0.5) / 0.45)
+    # Subtle floating verified callout pill (thin border, clean spacing)
+    p_pill = _ease_out_cubic((t - 0.35) / 0.35)
     if p_pill > 0:
-        draw = ImageDraw.Draw(frame)
-        y_pill = int(295 + (1.0 - p_pill) * 24)
+        draw = ImageDraw.Draw(frame, "RGBA")
+        y_pill = int(340 + (1.0 - p_pill) * 18)
         draw.rounded_rectangle(
-            [70, y_pill, WIDTH - 70, y_pill + 130],
-            radius=22,
-            fill=CARD_BG,
-            outline=ACCENT_GOLD,
-            width=3,
+            [95, y_pill, WIDTH - 95, y_pill + 112],
+            radius=18,
+            fill=(15, 20, 25, 225),
+            outline=(246, 201, 69, 140),
+            width=1,
         )
-        _draw_centered(draw, callout_top, y_pill + 18, fonts["h3"], ACCENT_GOLD)
-        _draw_centered(draw, callout_sub, y_pill + 74, fonts["body_sm"], TEXT_PRIMARY)
+        _draw_centered(draw, callout_top, y_pill + 14, fonts["h3"], ACCENT_GOLD)
+        _draw_centered(draw, callout_sub, y_pill + 66, fonts["body_sm"], TEXT_PRIMARY)
 
     return frame
 
 
-def _render_outro_frame(t: float, fonts: dict[str, ImageFont.FreeTypeFont]) -> Image.Image:
-    """Scene 5 (21.0-25.0s): Thermostat punchline + Part 2 CTA."""
+def _render_outro_frame(
+    t: float, fonts: dict[str, ImageFont.FreeTypeFont], channel_name: str = ""
+) -> Image.Image:
+    """Scene 5: Thermostat punchline + Part 2 CTA."""
     img = Image.new("RGB", (WIDTH, HEIGHT), BG)
     draw = ImageDraw.Draw(img)
 
-    p1 = _ease_out_cubic(t / 0.45)
+    p1 = _ease_out_cubic(t / 0.35)
     if p1 > 0:
         _draw_centered(
             draw, "SUPERSTARS CREATE", 540, fonts["h1_sm"], _blend(BG, TEXT_PRIMARY, p1)
         )
         _draw_centered(draw, "CHAOS.", 635, fonts["h1"], _blend(BG, ACCENT_CYAN, p1))
 
-    p2 = _ease_out_cubic((t - 0.85) / 0.45)
+    p2 = _ease_out_cubic((t - 0.65) / 0.35)
     if p2 > 0:
         _draw_centered(
             draw, "KROOS WAS THE", 840, fonts["h1_sm"], _blend(BG, TEXT_PRIMARY, p2)
         )
         _draw_centered(draw, "THERMOSTAT.", 935, fonts["h1"], _blend(BG, ACCENT_GOLD, p2))
 
-    p3 = _ease_out_cubic((t - 1.7) / 0.5)
+    p3 = _ease_out_cubic((t - 1.35) / 0.4)
     if p3 > 0:
         draw.rounded_rectangle(
-            [90, 1180, WIDTH - 90, 1380],
-            radius=24,
+            [110, 1180, WIDTH - 110, 1360],
+            radius=20,
             fill=_blend(BG, CARD_BG, p3),
-            outline=_blend(BG, ACCENT_CYAN, p3),
-            width=3,
+            outline=_blend(BG, ACCENT_CYAN, p3 * 0.55),
+            width=1,
         )
         _draw_centered(
-            draw, "PART 2 COMING NEXT", 1212, fonts["tag"], _blend(BG, ACCENT_CYAN, p3)
+            draw, "PART 2 NEXT", 1210, fonts["tag"], _blend(BG, ACCENT_CYAN, p3)
         )
         _draw_centered(
             draw,
             "Who in Europe actually replaces him?",
-            1278,
+            1272,
             fonts["body_bold"],
             _blend(BG, TEXT_PRIMARY, p3),
         )
 
-    _draw_centered(
-        draw,
-        "Verified Python + DuckDB · github.com/foreign99/football-analytics",
-        1680,
-        fonts["footer"],
-        TEXT_SECONDARY,
-    )
+    if channel_name:
+        _draw_centered(draw, channel_name, 1690, fonts["footer"], TEXT_SECONDARY)
     return img
 
 
@@ -355,23 +352,24 @@ def _draw_caption_overlay(
         line_widths.append(b[2] - b[0])
         line_heights.append(b[3] - b[1])
 
-    pad_x, pad_y, gap = 36, 20, 12
+    pad_x, pad_y, gap = 28, 14, 10
     box_w = max(line_widths) + pad_x * 2
     box_h = sum(line_heights) + gap * (len(lines) - 1) + pad_y * 2
     left = (WIDTH - box_w) // 2
     top = y_center - box_h // 2
 
+    # Modern borderless translucent dark pill + crisp text shadow (zero thick border)
     draw.rounded_rectangle(
         [left, top, left + box_w, top + box_h],
-        radius=20,
-        fill=(10, 14, 18, 228),
-        outline=(246, 201, 69, 210),
-        width=2,
+        radius=16,
+        fill=(10, 14, 18, 175),
     )
 
     cur_y = top + pad_y
     for ln, lw, lh in zip(lines, line_widths, line_heights, strict=True):
-        draw.text(((WIDTH - lw) // 2, cur_y), ln, font=font, fill=TEXT_PRIMARY)
+        x_txt = (WIDTH - lw) // 2
+        draw.text((x_txt + 2, cur_y + 2), ln, font=font, fill=(0, 0, 0, 190))
+        draw.text((x_txt, cur_y), ln, font=font, fill=TEXT_PRIMARY)
         cur_y += lh + gap
 
     return img

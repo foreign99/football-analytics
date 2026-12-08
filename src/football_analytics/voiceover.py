@@ -11,7 +11,7 @@ from pathlib import Path
 import edge_tts
 
 DEFAULT_VOICE = "en-GB-RyanNeural"
-DEFAULT_RATE = "+4%"
+DEFAULT_RATE = "+18%"
 
 
 @dataclass(frozen=True)
@@ -32,23 +32,23 @@ class SceneAudio:
 STORY_1_SCRIPT: list[tuple[str, str]] = [
     (
         "hook",
-        "Real Madrid signed the best attackers in the world. So why did they lose control of big games? The answer started fifty yards behind them.",
+        "Real Madrid signed the best attackers on earth. So why did they lose control of big games? Look fifty yards behind them.",
     ),
     (
         "shift",
-        "When Casemiro left in 2022, Carlo Ancelotti dropped Toni Kroos deeper. Most fans thought his legs were gone. Instead, his passes per ninety went up three seasons in a row, peaking at 102.4 at age thirty-four.",
+        "After Casemiro left, Ancelotti dropped Toni Kroos deeper. People thought his legs were gone. Instead, his passes per ninety jumped three straight seasons, hitting 102.4 at age thirty-four.",
     ),
     (
         "madrid",
-        "Across forty-five verified Real Madrid matches, Kroos completed 147 open-play switches over thirty-five meters. That is more than Luka Modric and Casemiro combined, with over a third of all his passes coming from this left half-space pocket.",
+        "Across forty-five Real Madrid matches, Kroos hit 147 switches over thirty-five meters. More than Modric and Casemiro combined—all from this left pocket.",
     ),
     (
         "euro",
-        "Even in his final tournament at Euro 2024, he delivered eighty-seven open-play progressive passes and 90.4 percent accuracy under pressure.",
+        "Even at Euro 2024, his final tournament: eighty-seven progressive passes and 90.4 percent accuracy under pressure.",
     ),
     (
         "outro",
-        "Superstars create chaos. Toni Kroos was the thermostat. Follow for Part Two, where we find who in Europe can actually replace him.",
+        "Superstars create chaos. Kroos was the thermostat. Follow for Part Two—we find who in Europe can actually replace him.",
     ),
 ]
 
@@ -68,7 +68,7 @@ def _probe_audio_duration(ffmpeg_exe: str, audio_path: Path) -> float:
     return hrs * 3600.0 + mins * 60.0 + secs
 
 
-def _chunk_text_for_captions(text: str, max_words: int = 6) -> list[str]:
+def _chunk_text_for_captions(text: str, max_words: int = 4) -> list[str]:
     words = text.split()
     return [
         " ".join(words[i : i + max_words]) for i in range(0, len(words), max_words)
@@ -76,7 +76,7 @@ def _chunk_text_for_captions(text: str, max_words: int = 6) -> list[str]:
 
 
 def _build_scene_cues(text: str, duration_s: float, offset_s: float = 0.0) -> list[CaptionCue]:
-    chunks = _chunk_text_for_captions(text, max_words=6)
+    chunks = _chunk_text_for_captions(text, max_words=4)
     total_chars = sum(len(c) for c in chunks) or 1
     cues: list[CaptionCue] = []
     cursor = offset_s
@@ -98,7 +98,7 @@ def generate_story_voiceover(
     script: list[tuple[str, str]] = STORY_1_SCRIPT,
     voice: str = DEFAULT_VOICE,
     rate: str = DEFAULT_RATE,
-    scene_pad_s: float = 0.45,
+    scene_pad_s: float = 0.22,
 ) -> tuple[list[SceneAudio], Path]:
     """Synthesize per-scene MP3s, build synced cues, and concatenate into one audio track."""
     work_dir.mkdir(parents=True, exist_ok=True)

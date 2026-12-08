@@ -9,6 +9,7 @@ import matplotlib
 import matplotlib.pyplot as plt
 import pandas as pd
 from matplotlib import patches
+from matplotlib.colors import LinearSegmentedColormap
 from mplsoccer import Pitch, VerticalPitch
 
 from football_analytics.kroos_metrics import (
@@ -223,128 +224,128 @@ def plot_kroos_reel_vertical(
 
     # 5.4 x 9.6 inches at 200 dpi = exact 1080 x 1920 px (9:16 Instagram Reel).
     fig = plt.figure(figsize=(5.4, 9.6), dpi=200, facecolor=BG_COLOR)
-    ax = fig.add_axes([0.07, 0.21, 0.86, 0.60], facecolor=BG_COLOR)
+    ax = fig.add_axes([0.08, 0.25, 0.84, 0.54], facecolor=BG_COLOR)
 
     pitch = VerticalPitch(
         pitch_type="statsbomb",
         pitch_color=PITCH_COLOR,
-        line_color=LINE_COLOR,
+        line_color="#2D3748",
         linewidth=1.1,
     )
     pitch.draw(ax=ax)
 
-    # VerticalPitch swaps axes: x_plot = 80 - y (left-to-right width), y_plot = x (attacking up).
-    # StatsBomb left half-space: y in [12, 34] -> vertical plot x in [12, 34], y in [30, 80].
-    kroos_box = patches.Rectangle(
-        (12, 30),
-        22,
-        50,
-        linewidth=1.6,
-        edgecolor=ZONE_FILL,
-        facecolor=ZONE_FILL,
-        alpha=0.15,
-        linestyle="--",
-        zorder=2,
+    # Smooth transparent-to-cyan glow colormap (zero harsh contour rings).
+    glow_cmap = LinearSegmentedColormap.from_list(
+        "kroos_glow",
+        [(0.086, 0.114, 0.141, 0.0), (0.08, 0.45, 0.65, 0.42), (0.22, 0.74, 0.97, 0.78)],
     )
-    ax.add_patch(kroos_box)
 
-    dense_mode = len(prog_df) > 150
-    if dense_mode:
+    if len(prog_df) >= 3:
         pitch.kdeplot(
             prog_df["x"],
             prog_df["y"],
             ax=ax,
             fill=True,
-            levels=40,
-            thresh=0.08,
-            cmap="Blues",
-            alpha=0.72,
+            levels=60,
+            thresh=0.18,
+            cmap=glow_cmap,
+            bw_adjust=0.9,
             zorder=2,
         )
-        top_switches = (
-            switch_df.assign(_lat=(switch_df["pass_end_y"] - switch_df["y"]).abs())
-            .nlargest(25, "_lat")
-        )
-        pitch.arrows(
-            top_switches["x"],
-            top_switches["y"],
-            top_switches["pass_end_x"],
-            top_switches["pass_end_y"],
-            width=1.7,
-            headwidth=4.6,
-            headlength=4.6,
-            color=ACCENT_GOLD,
-            alpha=0.82,
-            ax=ax,
-            zorder=4,
-        )
-        legend_text = "Heatmap: Progressive Origins   |   Gold: Top 25 Switches > 35m"
-    else:
-        pitch.arrows(
-            prog_df["x"],
-            prog_df["y"],
-            prog_df["pass_end_x"],
-            prog_df["pass_end_y"],
-            width=1.4,
-            headwidth=4.0,
-            headlength=4.0,
-            color=ACCENT_CYAN,
-            alpha=0.55,
-            ax=ax,
-            zorder=3,
-        )
-        pitch.arrows(
-            switch_df["x"],
-            switch_df["y"],
-            switch_df["pass_end_x"],
-            switch_df["pass_end_y"],
-            width=2.1,
-            headwidth=5.2,
-            headlength=5.2,
-            color=ACCENT_GOLD,
-            alpha=0.95,
-            ax=ax,
-            zorder=4,
-        )
-        legend_text = "Cyan: Open-Play Progressive   |   Gold: Switches > 35m"
 
-    # Top safe-zone header (below IG status bar)
-    fig.text(0.5, 0.915, title, color=TEXT_PRIMARY, fontsize=22, fontweight="bold", ha="center")
-    fig.text(0.5, 0.882, subtitle, color=TEXT_SECONDARY, fontsize=10.5, ha="center")
+    # Subtle dashed outline of the Left Half-Space ("Kroos Zone")
+    kroos_box = patches.Rectangle(
+        (12, 30),
+        22,
+        50,
+        linewidth=1.3,
+        edgecolor=ACCENT_CYAN,
+        facecolor="none",
+        alpha=0.65,
+        linestyle="--",
+        zorder=3,
+    )
+    ax.add_patch(kroos_box)
+
+    # Keep only the cleanest signature switches (max 12) so phone screens never feel cluttered.
+    top_switches = (
+        switch_df.assign(_lat=(switch_df["pass_end_y"] - switch_df["y"]).abs())
+        .nlargest(min(12, len(switch_df)), "_lat")
+    )
+    pitch.arrows(
+        top_switches["x"],
+        top_switches["y"],
+        top_switches["pass_end_x"],
+        top_switches["pass_end_y"],
+        width=1.8,
+        headwidth=4.8,
+        headlength=4.8,
+        color=ACCENT_GOLD,
+        alpha=0.88,
+        ax=ax,
+        zorder=4,
+    )
+
+    # Minimal mobile-first header (center-80% safe zone)
+    fig.text(0.5, 0.895, title, color=TEXT_PRIMARY, fontsize=23, fontweight="bold", ha="center")
+    fig.text(0.5, 0.858, subtitle, color=TEXT_SECONDARY, fontsize=11, ha="center")
     fig.text(
         0.5,
-        0.848,
-        legend_text,
-        color=ACCENT_GOLD,
-        fontsize=8.5,
+        0.822,
+        "Blue Glow: Pass Origins   ·   Gold: Signature Switches",
+        color=ACCENT_CYAN,
+        fontsize=8.8,
         fontweight="bold",
         ha="center",
     )
 
-    # Bottom KPI strip (above IG caption/buttons safe zone)
-    kpis = [
-        (0.20, f"{profile.progressive_passes}", "OPEN-PLAY\nPROG. PASSES", ACCENT_CYAN),
-        (0.50, f"{profile.switches_of_play}", "SWITCHES\n> 35 METERS", ACCENT_GOLD),
-        (
-            0.80,
-            f"{profile.under_pressure_completion_rate:.1%}",
-            "UNDER PRESSURE\nCOMPLETION",
-            TEXT_PRIMARY,
-        ),
-    ]
-    for x_pos, val, label, col in kpis:
-        fig.text(x_pos, 0.155, val, color=col, fontsize=18, fontweight="bold", ha="center")
-        fig.text(x_pos, 0.118, label, color=TEXT_SECONDARY, fontsize=7.5, ha="center", va="top")
-
+    # Clean 2-stat hero strip (large mobile-first typography, zero clutter)
     fig.text(
-        0.5,
-        0.065,
-        f"{profile.left_half_space_pass_share:.1%} of all passes from the Left Half-Space  |  {profile.passes_completed}/{profile.passes_attempted} ({profile.completion_rate:.1%})",
-        color=TEXT_PRIMARY,
-        fontsize=8.0,
+        0.28,
+        0.185,
+        f"{profile.switches_of_play}",
+        color=ACCENT_GOLD,
+        fontsize=26,
+        fontweight="bold",
         ha="center",
     )
-    fig.text(0.5, 0.038, footer_note, color=TEXT_SECONDARY, fontsize=7.2, ha="center")
+    fig.text(
+        0.28,
+        0.145,
+        "SWITCHES > 35M",
+        color=TEXT_SECONDARY,
+        fontsize=8.5,
+        fontweight="bold",
+        ha="center",
+    )
+    fig.text(
+        0.72,
+        0.185,
+        f"{profile.under_pressure_completion_rate:.1%}",
+        color=ACCENT_CYAN,
+        fontsize=26,
+        fontweight="bold",
+        ha="center",
+    )
+    fig.text(
+        0.72,
+        0.145,
+        "UNDER PRESSURE",
+        color=TEXT_SECONDARY,
+        fontsize=8.5,
+        fontweight="bold",
+        ha="center",
+    )
+    fig.text(
+        0.5,
+        0.098,
+        f"{profile.left_half_space_pass_share:.1%} of all passes from the Left Pocket  ·  {profile.progressive_passes} progressive",
+        color=TEXT_PRIMARY,
+        fontsize=8.5,
+        ha="center",
+    )
+    if footer_note:
+        fig.text(0.5, 0.068, footer_note, color=TEXT_SECONDARY, fontsize=7.5, ha="center")
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(output_path, dpi=200, facecolor=BG_COLOR)
@@ -375,7 +376,8 @@ if __name__ == "__main__":
     euro_reel = plot_kroos_reel_vertical(
         euro_events,
         output_path=REELS_DIR / "kroos_zone_euro2024_reel_9x16.png",
-        subtitle="Euro 2024 Final Tournament (5 Matches)",
+        subtitle="Euro 2024 Final Tournament · 5 Matches",
+        footer_note="StatsBomb Open Data",
     )
     print(f"Saved Euro 2024 Reel chart to {euro_reel}")
 
@@ -391,7 +393,7 @@ if __name__ == "__main__":
             rm_events,
             output_path=REELS_DIR / "kroos_real_madrid_reel_9x16.png",
             title="KROOS AT REAL MADRID",
-            subtitle=f"Open-Play Progression & Switches ({rm_matches} Big Matches)",
-            footer_note="Data: StatsBomb Open Data (La Liga + UCL Finals) | Verified",
+            subtitle=f"La Liga + 3 UCL Finals · {rm_matches} Matches",
+            footer_note="StatsBomb Open Data",
         )
         print(f"Saved Real Madrid Reel chart to {rm_reel}")
