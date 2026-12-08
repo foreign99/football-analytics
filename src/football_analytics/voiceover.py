@@ -1,4 +1,4 @@
-"""Generate neural voiceover clips and synced SRT captions for Instagram Reels."""
+"""Generate neural voiceover clips and millisecond-synced SRT captions via edge-tts."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from pathlib import Path
 import edge_tts
 
 DEFAULT_VOICE = "en-GB-RyanNeural"
-DEFAULT_RATE = "+22%"
+DEFAULT_RATE = "+24%"
 
 
 @dataclass(frozen=True)
@@ -40,7 +40,7 @@ STORY_1_SCRIPT: list[tuple[str, str]] = [
     ),
     (
         "madrid",
-        "Across forty-five Real Madrid matches, Kroos hit 147 switches over thirty-five meters. More than Modric and Casemiro combined—all from this left pocket.",
+        "Across forty-five Real Madrid matches, Kroos hit 147 switches over thirty-five meters. More than Modric and Casemiro combined, all from this left pocket.",
     ),
     (
         "euro",
@@ -48,7 +48,7 @@ STORY_1_SCRIPT: list[tuple[str, str]] = [
     ),
     (
         "outro",
-        "Superstars create chaos. Kroos was the thermostat. Follow for Part Two—we find who in Europe can actually replace him.",
+        "Superstars win moments. Controllers win titles. Follow for Part Two, where we find who in Europe can actually replace him.",
     ),
 ]
 
@@ -68,18 +68,28 @@ def _probe_audio_duration(ffmpeg_exe: str, audio_path: Path) -> float:
     return hrs * 3600.0 + mins * 60.0 + secs
 
 
-def _chunk_text_for_captions(text: str, max_words: int = 3) -> list[str]:
+def _group_word_boundaries(
+    word_events: list[tuple[float, float, str]], max_words: int = 3
+) -> list[CaptionCue]:
+    """Group exact WordBoundary (start_s, end_s, word) events into snappy 2-3 word cues."""
+    cues: list[CaptionCue] = []
+    for i in range(0, len(word_events), max_words):
+        chunk = word_events[i : i + max_words]
+        if not chunk:
+            continue
+        start_s = chunk[0][0]
+        end_s = chunk[-1][1]
+        text = " ".join(w[2] for w in chunk)
+        cues.append(CaptionCue(start_s=start_s, end_s=end_s, text=text))
+    return cues
+
+
+def _fallback_cues(text: str, duration_s: float) -> list[CaptionCue]:
     words = text.split()
-    return [
-        " ".join(words[i : i + max_words]) for i in range(0, len(words), max_words)
-    ]
-
-
-def _build_scene_cues(text: str, duration_s: float, offset_s: float = 0.0) -> list[CaptionCue]:
-    chunks = _chunk_text_for_captions(text, max_words=3)
+    chunks = [" ".join(words[i : i + 3]) for i in range(0, len(words), 3)]
     total_chars = sum(len(c) for c in chunks) or 1
     cues: list[CaptionCue] = []
-    cursor = offset_s
+    cursor = 0.0
     for chunk in chunks:
         seg = duration_s * (len(chunk) / total_chars)
         cues.append(CaptionCue(start_s=cursor, end_s=cursor + seg, text=chunk))
@@ -87,9 +97,22 @@ def _build_scene_cues(text: str, duration_s: float, offset_s: float = 0.0) -> li
     return cues
 
 
-async def _synth_clip(text: str, out_path: Path, voice: str, rate: str) -> None:
-    communicate = edge_tts.Communicate(text, voice=voice, rate=rate)
-    await communicate.save(str(out_path))
+async def _synth_clip_with_boundaries(
+    text: str, out_path: Path, voice: str, rate: str
+) -> list[tuple[float, float, str]]:
+    """Stream audio + exact WordBoundary timestamps from edge-tts."""
+    communicate = edge_tts.Communicate(text, voice=voice, rate=rate, boundary="WordBoundary")
+    word_events: list[tuple[float, float, str]] = []
+    with out_path.open("wb") as audio_file:
+        async for chunk in communicate.stream():
+            if chunk["type"] == "audio":
+                audio_file.write(chunk["data"])
+            elif chunk["type"] == "WordBoundary":
+                # edge-tts offsets and durations are in 100-nanosecond ticks (1e-7 s).
+                start_s = float(chunk["offset"]) / 10_000_000.0
+                dur_s = float(chunk["duration"]) / 10_000_000.0
+                word_events.append((start_s, start_s + dur_s, str(chunk["text"])))
+    return word_events
 
 
 def generate_story_voiceover(
@@ -100,7 +123,7 @@ def generate_story_voiceover(
     rate: str = DEFAULT_RATE,
     scene_pad_s: float = 0.14,
 ) -> tuple[list[SceneAudio], Path]:
-    """Synthesize per-scene MP3s, build synced cues, and concatenate into one audio track."""
+    """Synthesize per-scene MP3s with millisecond-accurate WordBoundary captions."""
     work_dir.mkdir(parents=True, exist_ok=True)
     scenes: list[SceneAudio] = []
     padded_paths: list[Path] = []
@@ -108,11 +131,10 @@ def generate_story_voiceover(
     for idx, (scene_name, text) in enumerate(script):
         raw_mp3 = work_dir / f"{idx:02d}_{scene_name}_raw.mp3"
         padded_wav = work_dir / f"{idx:02d}_{scene_name}_padded.wav"
-        asyncio.run(_synth_clip(text, raw_mp3, voice=voice, rate=rate))
+        word_events = asyncio.run(_synth_clip_with_boundaries(text, raw_mp3, voice=voice, rate=rate))
         speech_dur = _probe_audio_duration(ffmpeg_exe, raw_mp3)
         total_dur = speech_dur + scene_pad_s
 
-        # Add clean trailing silence so scene transitions breathe naturally.
         subprocess.run(
             [
                 ffmpeg_exe,
@@ -132,7 +154,11 @@ def generate_story_voiceover(
             capture_output=True,
             check=True,
         )
-        cues = _build_scene_cues(text, speech_dur, offset_s=0.0)
+        cues = (
+            _group_word_boundaries(word_events, max_words=3)
+            if word_events
+            else _fallback_cues(text, speech_dur)
+        )
         scenes.append(
             SceneAudio(
                 scene=scene_name,

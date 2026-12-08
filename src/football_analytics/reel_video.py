@@ -43,31 +43,59 @@ BAR_MUTED = (51, 65, 85)
 
 ROOT = Path(__file__).resolve().parents[2]
 FONTS_DIR = ROOT / "assets" / "fonts"
+CUTOUTS_DIR = ROOT / "reels" / "assets" / "cutouts"
 MADRID_DB = ROOT / "data" / "processed" / "kroos_real_madrid.duckdb"
 EURO_DB = ROOT / "data" / "processed" / "euro2024_germany.duckdb"
 REELS_DIR = ROOT / "reels" / "01-the-kroos-vacuum"
 DEFAULT_MP4 = REELS_DIR / "01_the_kroos_vacuum_reel.mp4"
 
-HIGHLIGHT_KEYWORDS = frozenset(
-    {
-        "kroos",
-        "147",
-        "102.4",
-        "90.4",
-        "90.4%",
-        "87",
-        "eighty-seven",
-        "thermostat.",
-        "thermostat",
-        "chaos.",
-        "chaos",
-        "control",
-        "deeper.",
-        "casemiro",
-        "modric",
-        "madrid",
+
+def _load_circular_portrait(path: Path, size: int, ring_color: tuple[int, int, int] = ACCENT_GOLD) -> Image.Image | None:
+    """Crop an image into a sharp circular broadcast cutout badge with a thin gold rim."""
+    if not path.exists():
+        return None
+    src = Image.open(path).convert("RGBA")
+    w, h = src.size
+    side = min(w, h)
+    # Bias crop slightly upward to center on face
+    left = (w - side) // 2
+    top = max(0, int((h - side) * 0.18))
+    cropped = src.crop((left, top, left + side, top + side)).resize(
+        (size, size), Image.Resampling.LANCZOS
+    )
+
+    mask = Image.new("L", (size, size), 0)
+    ImageDraw.Draw(mask).ellipse([3, 3, size - 4, size - 4], fill=255)
+
+    out = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    out.paste(cropped, (0, 0), mask)
+    ImageDraw.Draw(out).ellipse([2, 2, size - 3, size - 3], outline=(*ring_color, 235), width=4)
+    return out
+
+
+def _load_crest(path: Path, max_h: int) -> Image.Image | None:
+    """Load a transparent club crest PNG resized cleanly to max_h."""
+    if not path.exists():
+        return None
+    src = Image.open(path).convert("RGBA")
+    w, h = src.size
+    new_w = max(1, int(w * (max_h / h)))
+    return src.resize((new_w, max_h), Image.Resampling.LANCZOS)
+
+
+def _load_cutout_assets() -> dict[str, Image.Image | None]:
+    kroos_path = (
+        CUTOUTS_DIR / "kroos.png"
+        if (CUTOUTS_DIR / "kroos.png").exists()
+        else CUTOUTS_DIR / "kroos.jpg"
+    )
+    crest_path = CUTOUTS_DIR / "madrid_crest.png"
+    return {
+        "kroos_lg": _load_circular_portrait(kroos_path, 230),
+        "kroos_node": _load_circular_portrait(kroos_path, 86),
+        "crest_md": _load_crest(crest_path, 155),
+        "crest_sm": _load_crest(crest_path, 82),
     }
-)
 
 
 def _load_font(filename: str, size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
@@ -96,7 +124,7 @@ def _load_fonts() -> dict[str, ImageFont.FreeTypeFont | ImageFont.ImageFont]:
         "label": _load_font("BarlowCondensed-Bold.ttf", 34),
         "sub": _load_font("SpaceGrotesk-Bold.ttf", 34),
         "body": _load_font("SpaceGrotesk-Bold.ttf", 28),
-        "caption": _load_font("BarlowCondensed-ExtraBold.ttf", 62),
+        "caption": _load_font("BarlowCondensed-ExtraBold.ttf", 54),
         "footer": _load_font("SpaceGrotesk-Bold.ttf", 24),
     }
 
@@ -292,99 +320,96 @@ def _render_hook_frame(
     t: float,
     fonts: dict[str, ImageFont.FreeTypeFont | ImageFont.ImageFont],
     bg_switches: list[tuple[float, float, float, float]],
+    cutouts: dict[str, Image.Image | None],
     channel_name: str = "",
 ) -> Image.Image:
-    """Scene 1: Instant motion from Frame 0 — live background pitch lasers + bold headline slam."""
+    """Scene 1: Instant motion — live pitch lasers + Real Madrid crest + Kroos cutout."""
     img = Image.new("RGB", (WIDTH, HEIGHT), BG)
     draw = ImageDraw.Draw(img, "RGBA")
 
-    # Full-height atmospheric tactical pitch drifting subtly upward
     drift = int(t * 14)
     pitch_box = (90, 220 - drift, WIDTH - 90, HEIGHT - 280 - drift)
     _draw_vector_pitch(draw, pitch_box, highlight_kroos_zone=True, zone_pulse=t * 4.0)
 
-    # Fire 5 live golden pass arcs across the background right from t = 0.0s!
     for i, seg in enumerate(bg_switches[:5]):
         p0 = _sb_to_vertical_px(seg[0], seg[1], pitch_box)
         p1 = _sb_to_vertical_px(seg[2], seg[3], pitch_box)
         prog = (t - i * 0.35) / 0.75
         _draw_animated_pass(draw, p0, p1, prog, ACCENT_GOLD, width=4, glow=True)
 
-    # Dark vignette overlay so broadcast headline pops cleanly
     draw.rectangle([0, 0, WIDTH, HEIGHT], fill=(10, 14, 18, 155))
 
-    if channel_name:
-        _draw_centered(draw, channel_name.upper(), 280, fonts["label"], ACCENT_CYAN)
+    # Real Madrid crest floating cleanly at top
+    crest = cutouts.get("crest_md")
+    if crest is not None:
+        p_c = _ease_out_cubic(t / 0.4)
+        y_c = int(235 + (1.0 - p_c) * 25)
+        img.paste(crest, ((WIDTH - crest.width) // 2, y_c), crest)
 
-    # Kinetic oversized broadcast headline
+    if channel_name:
+        _draw_centered(draw, channel_name.upper(), 175, fonts["label"], ACCENT_CYAN)
+
     lines = [
-        ("REAL MADRID", 470, 0.0, TEXT_PRIMARY),
-        ("SIGNED SUPERSTARS.", 600, 0.25, TEXT_PRIMARY),
+        ("REAL MADRID", 450, 0.0, TEXT_PRIMARY),
+        ("SIGNED SUPERSTARS.", 580, 0.25, TEXT_PRIMARY),
     ]
     for text, y_target, start, col in lines:
         p = _ease_out_cubic((t - start) / 0.28)
         if p > 0:
-            y = int(y_target + (1.0 - p) * 45)
+            y = int(y_target + (1.0 - p) * 40)
             _draw_centered(draw, text, y, fonts["hero"], _blend(BG, col, p), shadow=True)
 
-    # Slam cut: LOST CONTROL?
     p_slam = _ease_out_cubic((t - 1.1) / 0.30)
     if p_slam > 0:
-        # Expanding gold shockwave ring behind headline
-        r_wave = int(60 + 260 * p_slam)
-        alpha_wave = int(140 * (1.0 - p_slam))
-        draw.ellipse(
-            [WIDTH // 2 - r_wave, 920 - r_wave, WIDTH // 2 + r_wave, 920 + r_wave],
-            outline=(*ACCENT_GOLD, alpha_wave),
-            width=4,
-        )
-        _draw_centered(draw, "SO WHY DID THEY", 800, fonts["h2"], ACCENT_CYAN, shadow=True)
-        _draw_centered(draw, "LOSE CONTROL?", 895, fonts["hero"], ACCENT_GOLD, shadow=True)
+        _draw_centered(draw, "SO WHY DID THEY", 775, fonts["h2"], ACCENT_CYAN, shadow=True)
+        _draw_centered(draw, "LOSE CONTROL?", 865, fonts["hero"], ACCENT_GOLD, shadow=True)
 
-    p_sub = _ease_out_cubic((t - 2.0) / 0.3)
-    if p_sub > 0:
-        _draw_centered(
-            draw, "LOOK 50 YARDS BEHIND THEM.", 1105, fonts["sub"], _blend(BG, TEXT_PRIMARY, p_sub)
-        )
+    # Toni Kroos portrait badge rises cleanly on the teaser beat
+    kroos_lg = cutouts.get("kroos_lg")
+    p_k = _ease_out_cubic((t - 1.85) / 0.40)
+    if kroos_lg is not None and p_k > 0:
+        yk = int(1065 + (1.0 - p_k) * 40)
+        img.paste(kroos_lg, ((WIDTH - kroos_lg.width) // 2, yk), kroos_lg)
+        _draw_centered(draw, "LOOK 50 YARDS BEHIND THEM.", yk + 250, fonts["sub"], TEXT_PRIMARY)
+    elif p_k > 0:
+        _draw_centered(draw, "LOOK 50 YARDS BEHIND THEM.", 1105, fonts["sub"], TEXT_PRIMARY)
 
-    return img.convert("RGB")
+    return img
 
 
 def _render_shift_frame(
     t: float,
     dur: float,
     fonts: dict[str, ImageFont.FreeTypeFont | ImageFont.ImageFont],
+    cutouts: dict[str, Image.Image | None],
 ) -> Image.Image:
-    """Scene 2: Live tactical board — Kroos physically drops deeper as passes/90 climb."""
+    """Scene 2: Live tactical board — Kroos portrait glides deeper as passes/90 climb."""
     img = Image.new("RGB", (WIDTH, HEIGHT), BG)
     draw = ImageDraw.Draw(img, "RGBA")
 
     _draw_centered(draw, "THE POST-CASEMIRO SHIFT", 170, fonts["h2"], TEXT_PRIMARY, shadow=True)
     _draw_centered(draw, "DEEPER POSITION  ·  HIGHER VOLUME", 252, fonts["label"], ACCENT_GOLD)
 
-    # Top half: Live animated tactical pitch
     pitch_box = (110, 325, WIDTH - 110, 1085)
     _draw_vector_pitch(draw, pitch_box, highlight_kroos_zone=True, zone_pulse=t * 4.5)
 
-    # Casemiro (#14) fades out in red between t=0.4s and t=1.6s
+    # Casemiro (#14) fades out in red
     cas_alpha = int(230 * (1.0 - _ease_out_cubic((t - 0.3) / 1.2)))
     if cas_alpha > 10:
         cx, cy = _sb_to_vertical_px(50.0, 40.0, pitch_box)
         draw.ellipse([cx - 28, cy - 28, cx + 28, cy + 28], fill=(*ACCENT_RED, cas_alpha))
         draw.text((cx - 14, cy - 16), "14", font=fonts["body"], fill=(*BG, cas_alpha))
 
-    # Kroos (#8) physically glides from advanced left #8 (x=72, y=28) deeper into the Left Pocket (x=48, y=21)
+    # Kroos glides from advanced #8 into the Left Half-Space Pocket
     move_p = _ease_in_out((t - 0.8) / 1.8)
     kx_sb = 72.0 + (48.0 - 72.0) * move_p
     ky_sb = 28.0 + (21.0 - 28.0) * move_p
     kx, ky = _sb_to_vertical_px(kx_sb, ky_sb, pitch_box)
 
-    # Trail showing his deeper drop
     if move_p > 0.05:
         start_px = _sb_to_vertical_px(72.0, 28.0, pitch_box)
-        draw.line([start_px, (kx, ky)], fill=(*ACCENT_GOLD, 150), width=5)
+        draw.line([start_px, (kx, ky)], fill=(*ACCENT_GOLD, 165), width=5)
 
-    # Once deeper, Kroos fires live passing lanes forward!
     if t > 2.2:
         lanes = [(86.0, 14.0), (88.0, 42.0), (80.0, 72.0)]
         for idx, (tx, ty) in enumerate(lanes):
@@ -393,18 +418,21 @@ def _render_shift_frame(
                 draw, (kx, ky), target_px, (t - 2.2 - idx * 0.45) / 0.7, ACCENT_CYAN, width=4
             )
 
-    # Pulsing radar ring around Kroos (#8)
-    pulse_r = 34 + int(24 * ((t * 1.4) % 1.0))
+    pulse_r = 46 + int(24 * ((t * 1.4) % 1.0))
     pulse_a = int(180 * (1.0 - ((t * 1.4) % 1.0)))
     draw.ellipse(
         [kx - pulse_r, ky - pulse_r, kx + pulse_r, ky + pulse_r],
         outline=(*ACCENT_GOLD, pulse_a),
         width=3,
     )
-    draw.ellipse([kx - 30, ky - 30, kx + 30, ky + 30], fill=(*ACCENT_GOLD, 255))
-    draw.text((kx - 10, ky - 18), "8", font=fonts["sub"], fill=(*BG, 255))
 
-    # Bottom half: Fast, crisp 3-season bar race (La Liga passes/90)
+    kroos_node = cutouts.get("kroos_node")
+    if kroos_node is not None:
+        img.paste(kroos_node, (int(kx - kroos_node.width / 2), int(ky - kroos_node.height / 2)), kroos_node)
+    else:
+        draw.ellipse([kx - 30, ky - 30, kx + 30, ky + 30], fill=(*ACCENT_GOLD, 255))
+        draw.text((kx - 10, ky - 18), "8", font=fonts["sub"], fill=(*BG, 255))
+
     rows = [
         ("2021-22", 93.1, BAR_MUTED, 1.0),
         ("2022-23", 98.9, ACCENT_CYAN, 2.2),
@@ -429,7 +457,7 @@ def _render_shift_frame(
             num_col = BG if col == ACCENT_GOLD else TEXT_PRIMARY
             draw.text((bar_x + 160, ry + 8), f"{cur_val:.1f} / 90", font=fonts["sub"], fill=num_col)
 
-    return img.convert("RGB")
+    return img
 
 
 def _render_live_passes_scene(
@@ -487,51 +515,90 @@ def _render_live_passes_scene(
 def _render_outro_frame(
     t: float,
     fonts: dict[str, ImageFont.FreeTypeFont | ImageFont.ImageFont],
+    cutouts: dict[str, Image.Image | None],
     channel_name: str = "",
 ) -> Image.Image:
-    """Scene 5: Animated CHAOS (scatter) vs THERMOSTAT (calm gold sine wave) punchline."""
+    """Scene 5: Crystal-clear 2-card football takeaway + Kroos cutout & Part 2 hook."""
     img = Image.new("RGB", (WIDTH, HEIGHT), BG)
     draw = ImageDraw.Draw(img, "RGBA")
 
-    # Top kinetic CHAOS visual
+    # Top headline
     p1 = _ease_out_cubic(t / 0.30)
     if p1 > 0:
-        # Jittering cyan chaos lines
-        for i in range(6):
-            angle = t * 5.0 + i * 1.1
-            x0 = 540 + int(math.cos(angle) * 260)
-            y0 = 580 + int(math.sin(angle * 1.4) * 90)
-            x1 = 540 + int(math.cos(angle + 2.3) * 280)
-            y1 = 580 + int(math.sin(angle * 0.9 + 1.5) * 95)
-            draw.line([(x0, y0), (x1, y1)], fill=(*ACCENT_CYAN, 70), width=3)
-
-        _draw_centered(draw, "SUPERSTARS CREATE", 455, fonts["h2"], TEXT_PRIMARY, shadow=True)
-        _draw_centered(draw, "CHAOS.", 540, fonts["hero"], ACCENT_CYAN, shadow=True)
-
-    # Calm gold sine wave + THERMOSTAT slam
-    p2 = _ease_out_cubic((t - 0.75) / 0.35)
+        _draw_centered(draw, "SUPERSTARS WIN MOMENTS.", 240, fonts["h2"], TEXT_PRIMARY, shadow=True)
+    p2 = _ease_out_cubic((t - 0.55) / 0.30)
     if p2 > 0:
-        pts: list[tuple[float, float]] = []
-        for x in range(100, WIDTH - 100, 12):
-            y = 1040 + math.sin((x - 100) * 0.015 - t * 4.0) * 34 * p2
-            pts.append((float(x), float(y)))
-        if len(pts) > 1:
-            draw.line(pts, fill=(*ACCENT_GOLD, 160), width=5)
+        _draw_centered(draw, "CONTROLLERS WIN TITLES.", 330, fonts["h1"], ACCENT_GOLD, shadow=True)
 
-        _draw_centered(draw, "KROOS WAS THE", 815, fonts["h2"], TEXT_PRIMARY, shadow=True)
-        _draw_centered(draw, "THERMOSTAT.", 900, fonts["hero"], ACCENT_GOLD, shadow=True)
-
-    p3 = _ease_out_cubic((t - 1.6) / 0.35)
-    if p3 > 0:
-        _draw_centered(draw, "PART 2 NEXT", 1185, fonts["label"], ACCENT_CYAN)
-        _draw_centered(
-            draw, "Who in Europe actually replaces him?", 1240, fonts["sub"], TEXT_PRIMARY
+    # Card 1: WITHOUT KROOS (clear red turnover indicator)
+    p_c1 = _ease_out_cubic((t - 0.85) / 0.35)
+    if p_c1 > 0:
+        y1 = int(490 + (1.0 - p_c1) * 28)
+        draw.rounded_rectangle(
+            [95, y1, WIDTH - 95, y1 + 220],
+            radius=20,
+            fill=CARD_BG,
+            outline=(*ACCENT_RED, 160),
+            width=2,
         )
+        draw.text((135, y1 + 28), "WITHOUT A DEEP CONTROLLER", font=fonts["label"], fill=ACCENT_RED)
+        draw.text(
+            (135, y1 + 82),
+            "Stretched midfield  ·  End-to-end transitions",
+            font=fonts["sub"],
+            fill=TEXT_PRIMARY,
+        )
+        draw.text(
+            (135, y1 + 142),
+            "Forwards forced to drop 40 yards just to get the ball",
+            font=fonts["body"],
+            fill=TEXT_MUTED,
+        )
+
+    # Card 2: WITH KROOS (clean gold/cyan control card + Kroos portrait)
+    p_c2 = _ease_out_cubic((t - 1.35) / 0.35)
+    if p_c2 > 0:
+        y2 = int(760 + (1.0 - p_c2) * 28)
+        draw.rounded_rectangle(
+            [95, y2, WIDTH - 95, y2 + 240],
+            radius=20,
+            fill=CARD_BG,
+            outline=(*ACCENT_GOLD, 180),
+            width=2,
+        )
+        draw.text((135, y2 + 28), "WITH TONI KROOS", font=fonts["label"], fill=ACCENT_GOLD)
+        draw.text(
+            (135, y2 + 82),
+            "102.4 Passes / 90  ·  94.7% Accuracy",
+            font=fonts["sub"],
+            fill=TEXT_PRIMARY,
+        )
+        draw.text(
+            (135, y2 + 142),
+            "Controls tempo  ·  Locks in rest defense",
+            font=fonts["body"],
+            fill=TEXT_MUTED,
+        )
+        kroos_node = cutouts.get("kroos_node")
+        if kroos_node is not None:
+            img.paste(kroos_node, (WIDTH - 215, y2 + 76), kroos_node)
+
+    # Part 2 CTA
+    p3 = _ease_out_cubic((t - 2.0) / 0.35)
+    if p3 > 0:
+        _draw_centered(draw, "PART 2 NEXT", 1090, fonts["label"], ACCENT_CYAN)
+        _draw_centered(
+            draw, "Who in Europe actually replaces him?", 1145, fonts["sub"], TEXT_PRIMARY
+        )
+
+    crest_sm = cutouts.get("crest_sm")
+    if crest_sm is not None and p3 > 0:
+        img.paste(crest_sm, ((WIDTH - crest_sm.width) // 2, 1225), crest_sm)
 
     if channel_name:
         _draw_centered(draw, channel_name.upper(), 1690, fonts["label"], TEXT_MUTED)
 
-    return img.convert("RGB")
+    return img
 
 
 def _draw_kinetic_caption(
@@ -540,36 +607,22 @@ def _draw_kinetic_caption(
     font: ImageFont.FreeTypeFont | ImageFont.ImageFont,
     y_center: int = 1600,
 ) -> Image.Image:
-    """Draw modern borderless kinetic captions with drop-shadow & gold keyword pop."""
+    """Draw clean, pure-white borderless captions synced to millisecond WordBoundaries."""
     if not text:
         return img
 
     draw = ImageDraw.Draw(img, "RGBA")
-    words = text.upper().split()
+    clean_text = text.upper()
+    bbox = draw.textbbox((0, 0), clean_text, font=font)
+    text_w = bbox[2] - bbox[0]
+    text_h = bbox[3] - bbox[1]
+    x = (WIDTH - text_w) // 2
+    y = y_center - text_h // 2
 
-    # Measure total line width with spaces
-    space_w = 18
-    word_widths: list[int] = []
-    max_h = 0
-    for w in words:
-        b = draw.textbbox((0, 0), w, font=font)
-        word_widths.append(b[2] - b[0])
-        max_h = max(max_h, b[3] - b[1])
-
-    total_w = sum(word_widths) + space_w * max(0, len(words) - 1)
-    x_cur = (WIDTH - total_w) // 2
-    y_top = y_center - max_h // 2
-
-    for w, ww in zip(words, word_widths, strict=True):
-        clean = w.strip(".,?!—").lower()
-        is_key = clean in HIGHLIGHT_KEYWORDS or any(ch.isdigit() for ch in clean)
-        col = ACCENT_GOLD if is_key else TEXT_PRIMARY
-        # Crisp multi-offset black drop shadow (zero box border!)
-        for dx, dy in [(-3, 3), (3, 3), (0, 5)]:
-            draw.text((x_cur + dx, y_top + dy), w, font=font, fill=(0, 0, 0, 230))
-        draw.text((x_cur, y_top), w, font=font, fill=(*col, 255))
-        x_cur += ww + space_w
-
+    # Crisp dark drop shadow, pure white text — zero rainbow clutter, zero thick borders.
+    for dx, dy in [(-2, 2), (2, 2), (0, 4)]:
+        draw.text((x + dx, y + dy), clean_text, font=font, fill=(0, 0, 0, 220))
+    draw.text((x, y), clean_text, font=font, fill=(*TEXT_PRIMARY, 255))
     return img
 
 
@@ -607,6 +660,7 @@ def render_kroos_vacuum_reel(
     """Render the live-animated 1080x1920 9:16 broadcast Reel MP4 with voiceover + captions."""
     ffmpeg = _resolve_ffmpeg()
     fonts = _load_fonts()
+    cutouts = _load_cutout_assets()
     _, madrid_switches = _extract_passes(madrid_db)
     euro_progs, _ = _extract_passes(euro_db)
 
@@ -675,10 +729,12 @@ def render_kroos_vacuum_reel(
                 for i in range(n_frames):
                     t = i / fps
                     if scene_name == "hook":
-                        frame = _render_hook_frame(t, fonts, madrid_switches, channel_name)
-                        cap_y = 1480
+                        frame = _render_hook_frame(
+                            t, fonts, madrid_switches, cutouts, channel_name
+                        )
+                        cap_y = 1540
                     elif scene_name == "shift":
-                        frame = _render_shift_frame(t, dur, fonts)
+                        frame = _render_shift_frame(t, dur, fonts, cutouts)
                         cap_y = 1600
                     elif scene_name == "madrid":
                         frame = _render_live_passes_scene(
@@ -707,7 +763,7 @@ def render_kroos_vacuum_reel(
                         )
                         cap_y = 1600
                     else:
-                        frame = _render_outro_frame(t, fonts, channel_name)
+                        frame = _render_outro_frame(t, fonts, cutouts, channel_name)
                         cap_y = 1520
 
                     caption_text = _active_caption(cues, t)
