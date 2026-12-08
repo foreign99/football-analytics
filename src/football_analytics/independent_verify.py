@@ -19,6 +19,8 @@ from football_analytics.xt import fit_xt_grid, score_player_open_play_xt
 
 DEFAULT_DB = Path(__file__).resolve().parents[2] / "data" / "processed" / "euro2024_germany.duckdb"
 DEFAULT_REPORT = Path(__file__).resolve().parents[2] / "outputs" / "verification_report.json"
+MADRID_DB = Path(__file__).resolve().parents[2] / "data" / "processed" / "kroos_real_madrid.duckdb"
+MADRID_REPORT = Path(__file__).resolve().parents[2] / "outputs" / "verification_report_madrid.json"
 
 CORE_MIDFIELDERS = ["Toni Kroos", "Joshua Kimmich", "Robert Andrich", "İlkay Gündoğan"]
 
@@ -136,13 +138,16 @@ def verify_match_goals_reconciliation(con: duckdb.DuckDBPyConnection) -> CheckRe
 
 
 def run_independent_verification(
-    db_path: Path = DEFAULT_DB, report_path: Path = DEFAULT_REPORT
+    db_path: Path = DEFAULT_DB,
+    report_path: Path = DEFAULT_REPORT,
+    players: list[str] | None = None,
 ) -> dict[str, object]:
     """Run all independent checks and write a structured verification report."""
+    target_players = players if players is not None else CORE_MIDFIELDERS
     con = duckdb.connect(str(db_path), read_only=True)
     try:
         checks: list[CheckResult] = [verify_match_goals_reconciliation(con)]
-        for player in CORE_MIDFIELDERS:
+        for player in target_players:
             checks.append(verify_duckdb_vs_python_passes(con, player))
 
         events = con.execute("SELECT * FROM events").df()
@@ -151,7 +156,7 @@ def run_independent_verification(
 
     xt_model = fit_xt_grid(events)
     player_xt = {
-        p: round(score_player_open_play_xt(events, xt_model, p), 4) for p in CORE_MIDFIELDERS
+        p: round(score_player_open_play_xt(events, xt_model, p), 4) for p in target_players
     }
     checks.append(
         CheckResult(
@@ -180,8 +185,19 @@ def run_independent_verification(
     return report
 
 
+MADRID_MIDFIELDERS = ["Toni Kroos", "Luka Modrić", "Carlos Henrique Casimiro"]
+
+
 if __name__ == "__main__":
     result = run_independent_verification()
-    print(f"All independent checks passed: {result['all_checks_passed']}")
+    print(f"Euro 2024 — All independent checks passed: {result['all_checks_passed']}")
     for chk in result["checks"]:
-        print(f" - [{ 'PASS' if chk['passed'] else 'FAIL' }] {chk['name']}")
+        print(f" - [{'PASS' if chk['passed'] else 'FAIL'}] {chk['name']}")
+
+    if MADRID_DB.exists():
+        rm_result = run_independent_verification(
+            MADRID_DB, MADRID_REPORT, players=MADRID_MIDFIELDERS
+        )
+        print(f"\nReal Madrid — All independent checks passed: {rm_result['all_checks_passed']}")
+        for chk in rm_result["checks"]:
+            print(f" - [{'PASS' if chk['passed'] else 'FAIL'}] {chk['name']}")

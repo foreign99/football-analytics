@@ -31,6 +31,25 @@ All metrics below are computed deterministically from StatsBomb Open Data (5 Ger
 
 ---
 
+## Real Madrid Open-Play Study (45 Matches — La Liga + 3 UCL Finals)
+
+All 45 post-2014 Real Madrid matches in StatsBomb Open Data (including 11 El Clásicos and the 2016, 2017, and 2018 UEFA Champions League Finals) were independently verified in [`outputs/verification_report_madrid.json`](outputs/verification_report_madrid.json) (45/45 official score reconciliation + Python vs. DuckDB SQL cross-checks + converged Markov-chain xT):
+
+| Player | Passes (Comp %) | Open-Play Prog. Passes | Open-Play Switches (>35m) | Under Pressure (Comp %) | Left Half-Space Share | Open-Play Pass xT |
+| --- | --- | ---: | ---: | --- | ---: | ---: |
+| **Toni Kroos** | **3,408 (90.7%)** | **492** | **147** | **374 (87.7%)** | **36.2%** | **+5.50** |
+| Luka Modrić | 2,641 (89.3%) | 374 | 72 | 328 (87.5%) | 12.7% | +7.28 |
+| Casemiro | 1,240 (86.5%) | 145 | 73 | 179 (76.5%) | 27.3% | +1.22 |
+
+> **Key Finding:** Across 45 Real Madrid matches, Kroos completed **147 open-play switches > 35m**—more than Luka Modrić (72) and Casemiro (73) **combined**—with **36.2%** of all his passes coming from the Left Half-Space ("Kroos Zone").
+
+### 9:16 Vertical Instagram Reel Visuals (1080×1920)
+- [`outputs/kroos_real_madrid_reel_9x16.png`](outputs/kroos_real_madrid_reel_9x16.png)
+- [`outputs/kroos_zone_euro2024_reel_9x16.png`](outputs/kroos_zone_euro2024_reel_9x16.png)
+- Story #1 Reel Script: [`stories/01-the-kroos-vacuum-reel.md`](stories/01-the-kroos-vacuum-reel.md)
+
+---
+
 ## Core Architecture: Verified Math Only
 
 1. **Deterministic Engine (`src/football_analytics/`):** All coordinate transforms, progressive passes, switches, and valuation models live in versioned Python/DuckDB modules—never raw LLM arithmetic.
