@@ -645,7 +645,7 @@ def _render_outro_frame(
 
 def render_cover_frame(
     output_path: Path = REELS_DIR / "cover_9x16.png",
-    channel_name: str = "",
+    channel_name: str = "Pitch Logic",
 ) -> Path:
     """Render a dedicated 1080x1920 Reel cover (title + portrait locked in 1080x1350 grid safe crop)."""
     fonts = _load_fonts()
@@ -734,7 +734,7 @@ def render_kroos_vacuum_reel(
     with_voiceover: bool = True,
     voice: str = DEFAULT_VOICE,
     rate: str = DEFAULT_RATE,
-    channel_name: str = "",
+    channel_name: str = "Pitch Logic",
 ) -> Path:
     """Render the live-animated 1080x1920 9:16 broadcast Reel MP4 with voiceover + captions."""
     ffmpeg = _resolve_ffmpeg()

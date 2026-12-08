@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="96" fill="#0A0E12"/>
+  <!-- Minimal tactical pitch frame -->
+  <rect x="76" y="76" width="360" height="360" rx="28" fill="#101820" stroke="#2A3A4A" stroke-width="6"/>
+  <line x1="76" y1="256" x2="436" y2="256" stroke="#2A3A4A" stroke-width="5"/>
+  <circle cx="256" cy="256" r="64" fill="none" stroke="#2A3A4A" stroke-width="5"/>
+  <!-- Highlighted Left Half-Space ("Logic") pocket -->
+  <rect x="118" y="152" width="94" height="208" rx="14" fill="#22D3EE" fill-opacity="0.14" stroke="#22D3EE" stroke-width="4"/>
+  <!-- Rising pass-trajectory / data vector forming dynamic diagonal -->
+  <line x1="165" y1="316" x2="262" y2="232" stroke="#22D3EE" stroke-width="14" stroke-linecap="round"/>
+  <line x1="262" y1="232" x2="364" y2="148" stroke="#FACC15" stroke-width="14" stroke-linecap="round"/>
+  <!-- Nodes -->
+  <circle cx="165" cy="316" r="18" fill="#0A0E12" stroke="#22D3EE" stroke-width="8"/>
+  <circle cx="262" cy="232" r="16" fill="#22D3EE"/>
+  <circle cx="364" cy="148" r="22" fill="#FACC15"/>
+  <circle cx="364" cy="148" r="9" fill="#0A0E12"/>
+</svg>
