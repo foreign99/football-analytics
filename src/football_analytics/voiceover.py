@@ -11,7 +11,7 @@ from pathlib import Path
 import edge_tts
 
 DEFAULT_VOICE = "en-GB-RyanNeural"
-DEFAULT_RATE = "+18%"
+DEFAULT_RATE = "+22%"
 
 
 @dataclass(frozen=True)
@@ -68,7 +68,7 @@ def _probe_audio_duration(ffmpeg_exe: str, audio_path: Path) -> float:
     return hrs * 3600.0 + mins * 60.0 + secs
 
 
-def _chunk_text_for_captions(text: str, max_words: int = 4) -> list[str]:
+def _chunk_text_for_captions(text: str, max_words: int = 3) -> list[str]:
     words = text.split()
     return [
         " ".join(words[i : i + max_words]) for i in range(0, len(words), max_words)
@@ -76,7 +76,7 @@ def _chunk_text_for_captions(text: str, max_words: int = 4) -> list[str]:
 
 
 def _build_scene_cues(text: str, duration_s: float, offset_s: float = 0.0) -> list[CaptionCue]:
-    chunks = _chunk_text_for_captions(text, max_words=4)
+    chunks = _chunk_text_for_captions(text, max_words=3)
     total_chars = sum(len(c) for c in chunks) or 1
     cues: list[CaptionCue] = []
     cursor = offset_s
@@ -98,7 +98,7 @@ def generate_story_voiceover(
     script: list[tuple[str, str]] = STORY_1_SCRIPT,
     voice: str = DEFAULT_VOICE,
     rate: str = DEFAULT_RATE,
-    scene_pad_s: float = 0.22,
+    scene_pad_s: float = 0.14,
 ) -> tuple[list[SceneAudio], Path]:
     """Synthesize per-scene MP3s, build synced cues, and concatenate into one audio track."""
     work_dir.mkdir(parents=True, exist_ok=True)
