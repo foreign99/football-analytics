@@ -1,0 +1,421 @@
+"""Generate a 9:16 (1080x1920, 30fps) animated Instagram Reel MP4 for Story #1."""
+
+from __future__ import annotations
+
+import math
+import shutil
+import subprocess
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFont
+
+WIDTH = 1080
+HEIGHT = 1920
+FPS = 30
+
+BG = (15, 20, 25)
+CARD_BG = (22, 29, 36)
+TEXT_PRIMARY = (247, 250, 252)
+TEXT_SECONDARY = (160, 174, 192)
+ACCENT_GOLD = (246, 201, 69)
+ACCENT_CYAN = (56, 189, 248)
+BAR_MUTED = (74, 85, 104)
+
+ROOT = Path(__file__).resolve().parents[2]
+MADRID_IMG = ROOT / "outputs" / "kroos_real_madrid_reel_9x16.png"
+EURO_IMG = ROOT / "outputs" / "kroos_zone_euro2024_reel_9x16.png"
+DEFAULT_MP4 = ROOT / "outputs" / "01_the_kroos_vacuum_reel.mp4"
+
+
+def _load_font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    candidates = (
+        [
+            "C:/Windows/Fonts/segoeuib.ttf",
+            "C:/Windows/Fonts/arialbd.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        ]
+        if bold
+        else [
+            "C:/Windows/Fonts/segoeui.ttf",
+            "C:/Windows/Fonts/arial.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        ]
+    )
+    for path in candidates:
+        if Path(path).exists():
+            return ImageFont.truetype(path, size)
+    return ImageFont.load_default()
+
+
+def _ease_out_cubic(t: float) -> float:
+    t = max(0.0, min(1.0, t))
+    return 1.0 - (1.0 - t) ** 3
+
+
+def _blend(c1: tuple[int, int, int], c2: tuple[int, int, int], alpha: float) -> tuple[int, int, int]:
+    a = max(0.0, min(1.0, alpha))
+    return (
+        int(c1[0] + (c2[0] - c1[0]) * a),
+        int(c1[1] + (c2[1] - c1[1]) * a),
+        int(c1[2] + (c2[2] - c1[2]) * a),
+    )
+
+
+def _draw_centered(
+    draw: ImageDraw.ImageDraw,
+    text: str,
+    y: int,
+    font: ImageFont.FreeTypeFont | ImageFont.ImageFont,
+    color: tuple[int, int, int],
+) -> None:
+    bbox = draw.textbbox((0, 0), text, font=font)
+    text_w = bbox[2] - bbox[0]
+    draw.text(((WIDTH - text_w) // 2, y), text, font=font, fill=color)
+
+
+def _render_hook_frame(t: float, fonts: dict[str, ImageFont.FreeTypeFont]) -> Image.Image:
+    """Scene 1 (0-4.0s): Pattern-interrupt hook."""
+    img = Image.new("RGB", (WIDTH, HEIGHT), BG)
+    draw = ImageDraw.Draw(img)
+
+    # Top subtle badge
+    a_badge = _ease_out_cubic(t / 0.45)
+    _draw_centered(
+        draw, "VERIFIED FOOTBALL ANALYTICS", 390, fonts["tag"], _blend(BG, ACCENT_CYAN, a_badge)
+    )
+
+    # Animated gold divider
+    bar_w = int(280 * _ease_out_cubic(t / 0.6))
+    if bar_w > 0:
+        draw.rectangle(
+            [(WIDTH - bar_w) // 2, 460, (WIDTH + bar_w) // 2, 468],
+            fill=ACCENT_GOLD,
+        )
+
+    lines = [
+        ("REAL MADRID SIGNED", 540, 0.25, TEXT_PRIMARY),
+        ("THE BEST ATTACKERS", 650, 0.55, TEXT_PRIMARY),
+        ("IN THE WORLD.", 760, 0.85, TEXT_PRIMARY),
+    ]
+    for text, y_target, start, col in lines:
+        p = _ease_out_cubic((t - start) / 0.45)
+        if p > 0:
+            y = int(y_target + (1.0 - p) * 35)
+            _draw_centered(draw, text, y, fonts["h1"], _blend(BG, col, p))
+
+    # Punchline slam at t = 1.65s
+    p_slam = _ease_out_cubic((t - 1.65) / 0.45)
+    if p_slam > 0:
+        y_box = int(960 + (1.0 - p_slam) * 40)
+        draw.rounded_rectangle(
+            [80, y_box, WIDTH - 80, y_box + 260],
+            radius=28,
+            fill=_blend(BG, CARD_BG, p_slam),
+            outline=_blend(BG, ACCENT_GOLD, p_slam),
+            width=4,
+        )
+        _draw_centered(
+            draw, "SO WHY DID THEY", y_box + 42, fonts["h2"], _blend(BG, ACCENT_GOLD, p_slam)
+        )
+        _draw_centered(
+            draw, "LOSE CONTROL?", y_box + 122, fonts["h1_sm"], _blend(BG, TEXT_PRIMARY, p_slam)
+        )
+
+    # Teaser subtext at t = 2.4s
+    p_sub = _ease_out_cubic((t - 2.4) / 0.5)
+    if p_sub > 0:
+        _draw_centered(
+            draw,
+            "The answer started 50 yards behind them.",
+            1320,
+            fonts["body"],
+            _blend(BG, TEXT_SECONDARY, p_sub),
+        )
+
+    return img
+
+
+def _render_shift_frame(t: float, fonts: dict[str, ImageFont.FreeTypeFont]) -> Image.Image:
+    """Scene 2 (4.0-10.0s): Post-Casemiro deeper shift animated bar chart."""
+    img = Image.new("RGB", (WIDTH, HEIGHT), BG)
+    draw = ImageDraw.Draw(img)
+
+    a_head = _ease_out_cubic(t / 0.45)
+    _draw_centered(
+        draw, "AFTER CASEMIRO LEFT (2022)", 260, fonts["tag"], _blend(BG, ACCENT_GOLD, a_head)
+    )
+    _draw_centered(
+        draw, "KROOS DROPPED DEEPER", 330, fonts["h2"], _blend(BG, TEXT_PRIMARY, a_head)
+    )
+    _draw_centered(
+        draw,
+        "La Liga Passes Attempted per 90 (FBref / Opta)",
+        420,
+        fonts["body_sm"],
+        _blend(BG, TEXT_SECONDARY, a_head),
+    )
+
+    seasons = [
+        ("2021-22", "With Casemiro (KCM)", 93.1, "95.1% comp", BAR_MUTED, 0.4),
+        ("2022-23", "Post-Casemiro #6", 98.9, "94.4% comp", ACCENT_CYAN, 1.1),
+        ("2023-24", "Age 34 · Liga + UCL", 102.4, "94.7% comp", ACCENT_GOLD, 1.8),
+    ]
+
+    bar_left = 110
+    bar_max_w = 860
+    base_y = 580
+    row_gap = 260
+
+    for idx, (yr, role, val, acc, color, delay) in enumerate(seasons):
+        y = base_y + idx * row_gap
+        p = _ease_out_cubic((t - delay) / 0.85)
+        if p <= 0:
+            continue
+
+        draw.text((bar_left, y), f"{yr}   ·   {role}", font=fonts["body"], fill=_blend(BG, TEXT_PRIMARY, p))
+        cur_val = val * p
+        bar_w = int(((cur_val - 60.0) / 48.0) * bar_max_w)
+        bar_w = max(80, min(bar_max_w, bar_w))
+
+        # Background track
+        draw.rounded_rectangle(
+            [bar_left, y + 60, bar_left + bar_max_w, y + 148],
+            radius=18,
+            fill=CARD_BG,
+        )
+        # Filled animated bar
+        draw.rounded_rectangle(
+            [bar_left, y + 60, bar_left + bar_w, y + 148],
+            radius=18,
+            fill=color,
+        )
+        label_col = BG if color == ACCENT_GOLD else TEXT_PRIMARY
+        draw.text((bar_left + 28, y + 78), f"{cur_val:.1f} / 90", font=fonts["h3"], fill=label_col)
+        draw.text((bar_left + bar_max_w - 220, y + 162), acc, font=fonts["body_sm"], fill=TEXT_SECONDARY)
+
+    p_punch = _ease_out_cubic((t - 3.3) / 0.5)
+    if p_punch > 0:
+        _draw_centered(
+            draw,
+            "Older. Deeper. MORE volume every season.",
+            1470,
+            fonts["body_bold"],
+            _blend(BG, ACCENT_GOLD, p_punch),
+        )
+
+    return img
+
+
+def _render_chart_spotlight(
+    base_img: Image.Image,
+    t: float,
+    duration: float,
+    callout_top: str,
+    callout_sub: str,
+    fonts: dict[str, ImageFont.FreeTypeFont],
+) -> Image.Image:
+    """Smooth subtle Ken Burns zoom on a 1080x1920 verified chart + floating callout pill."""
+    # Gentle zoom from 1.00 to 1.045
+    zoom = 1.0 + 0.045 * (t / max(duration, 0.01))
+    new_w = int(WIDTH * zoom)
+    new_h = int(HEIGHT * zoom)
+    resized = base_img.resize((new_w, new_h), Image.Resampling.LANCZOS)
+    left = (new_w - WIDTH) // 2
+    top = (new_h - HEIGHT) // 2
+    frame = resized.crop((left, top, left + WIDTH, top + HEIGHT))
+
+    # Fade in slightly on entry
+    fade = min(1.0, t / 0.35)
+    if fade < 1.0:
+        bg_layer = Image.new("RGB", (WIDTH, HEIGHT), BG)
+        frame = Image.blend(bg_layer, frame, fade)
+
+    # Floating verified callout banner near top-middle
+    p_pill = _ease_out_cubic((t - 0.5) / 0.45)
+    if p_pill > 0:
+        draw = ImageDraw.Draw(frame)
+        y_pill = int(295 + (1.0 - p_pill) * 24)
+        draw.rounded_rectangle(
+            [70, y_pill, WIDTH - 70, y_pill + 130],
+            radius=22,
+            fill=CARD_BG,
+            outline=ACCENT_GOLD,
+            width=3,
+        )
+        _draw_centered(draw, callout_top, y_pill + 18, fonts["h3"], ACCENT_GOLD)
+        _draw_centered(draw, callout_sub, y_pill + 74, fonts["body_sm"], TEXT_PRIMARY)
+
+    return frame
+
+
+def _render_outro_frame(t: float, fonts: dict[str, ImageFont.FreeTypeFont]) -> Image.Image:
+    """Scene 5 (21.0-25.0s): Thermostat punchline + Part 2 CTA."""
+    img = Image.new("RGB", (WIDTH, HEIGHT), BG)
+    draw = ImageDraw.Draw(img)
+
+    p1 = _ease_out_cubic(t / 0.45)
+    if p1 > 0:
+        _draw_centered(
+            draw, "SUPERSTARS CREATE", 540, fonts["h1_sm"], _blend(BG, TEXT_PRIMARY, p1)
+        )
+        _draw_centered(draw, "CHAOS.", 635, fonts["h1"], _blend(BG, ACCENT_CYAN, p1))
+
+    p2 = _ease_out_cubic((t - 0.85) / 0.45)
+    if p2 > 0:
+        _draw_centered(
+            draw, "KROOS WAS THE", 840, fonts["h1_sm"], _blend(BG, TEXT_PRIMARY, p2)
+        )
+        _draw_centered(draw, "THERMOSTAT.", 935, fonts["h1"], _blend(BG, ACCENT_GOLD, p2))
+
+    p3 = _ease_out_cubic((t - 1.7) / 0.5)
+    if p3 > 0:
+        draw.rounded_rectangle(
+            [90, 1180, WIDTH - 90, 1380],
+            radius=24,
+            fill=_blend(BG, CARD_BG, p3),
+            outline=_blend(BG, ACCENT_CYAN, p3),
+            width=3,
+        )
+        _draw_centered(
+            draw, "PART 2 COMING NEXT", 1212, fonts["tag"], _blend(BG, ACCENT_CYAN, p3)
+        )
+        _draw_centered(
+            draw,
+            "Who in Europe actually replaces him?",
+            1278,
+            fonts["body_bold"],
+            _blend(BG, TEXT_PRIMARY, p3),
+        )
+
+    _draw_centered(
+        draw,
+        "Verified Python + DuckDB · github.com/foreign99/football-analytics",
+        1680,
+        fonts["footer"],
+        TEXT_SECONDARY,
+    )
+    return img
+
+
+def _resolve_ffmpeg() -> str:
+    exe = shutil.which("ffmpeg")
+    if exe:
+        return exe
+    try:
+        import imageio_ffmpeg  # type: ignore[import-not-found]
+
+        return str(imageio_ffmpeg.get_ffmpeg_exe())
+    except ImportError as exc:
+        raise RuntimeError(
+            "ffmpeg not found. Install ffmpeg or `pip install imageio-ffmpeg`."
+        ) from exc
+
+
+def render_kroos_vacuum_reel(
+    output_mp4: Path = DEFAULT_MP4,
+    madrid_chart: Path = MADRID_IMG,
+    euro_chart: Path = EURO_IMG,
+    fps: int = FPS,
+) -> Path:
+    """Render the full 25-second 1080x1920 9:16 Instagram Reel MP4."""
+    ffmpeg = _resolve_ffmpeg()
+    madrid_img = Image.open(madrid_chart).convert("RGB").resize((WIDTH, HEIGHT))
+    euro_img = Image.open(euro_chart).convert("RGB").resize((WIDTH, HEIGHT))
+
+    fonts = {
+        "h1": _load_font(84, bold=True),
+        "h1_sm": _load_font(68, bold=True),
+        "h2": _load_font(56, bold=True),
+        "h3": _load_font(44, bold=True),
+        "tag": _load_font(34, bold=True),
+        "body_bold": _load_font(40, bold=True),
+        "body": _load_font(38, bold=False),
+        "body_sm": _load_font(30, bold=False),
+        "footer": _load_font(26, bold=False),
+    }
+
+    output_mp4.parent.mkdir(parents=True, exist_ok=True)
+    cmd = [
+        ffmpeg,
+        "-y",
+        "-f",
+        "rawvideo",
+        "-vcodec",
+        "rawvideo",
+        "-pix_fmt",
+        "rgb24",
+        "-s",
+        f"{WIDTH}x{HEIGHT}",
+        "-r",
+        str(fps),
+        "-i",
+        "-",
+        "-c:v",
+        "libx264",
+        "-pix_fmt",
+        "yuv420p",
+        "-preset",
+        "fast",
+        "-crf",
+        "20",
+        "-movflags",
+        "+faststart",
+        str(output_mp4),
+    ]
+
+    # Scene durations in seconds (total = 25.0s)
+    scenes = [
+        ("hook", 4.0),
+        ("shift", 6.0),
+        ("madrid", 6.5),
+        ("euro", 4.5),
+        ("outro", 4.0),
+    ]
+
+    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
+    assert proc.stdin is not None
+    try:
+        for scene_name, dur in scenes:
+            n_frames = math.ceil(dur * fps)
+            for i in range(n_frames):
+                t = i / fps
+                if scene_name == "hook":
+                    frame = _render_hook_frame(t, fonts)
+                elif scene_name == "shift":
+                    frame = _render_shift_frame(t, fonts)
+                elif scene_name == "madrid":
+                    frame = _render_chart_spotlight(
+                        madrid_img,
+                        t,
+                        dur,
+                        "147 SWITCHES > 35m (45 MATCHES)",
+                        "More than Modric (72) + Casemiro (73) combined",
+                        fonts,
+                    )
+                elif scene_name == "euro":
+                    frame = _render_chart_spotlight(
+                        euro_img,
+                        t,
+                        dur,
+                        "90.4% ACCURACY UNDER PRESSURE",
+                        "87 open-play progressive passes in 5 Euro 2024 games",
+                        fonts,
+                    )
+                else:
+                    frame = _render_outro_frame(t, fonts)
+                proc.stdin.write(frame.tobytes())
+        proc.stdin.close()
+        stderr = proc.stderr.read().decode("utf-8", errors="ignore") if proc.stderr else ""
+        ret = proc.wait()
+        if ret != 0:
+            raise RuntimeError(f"ffmpeg failed (code {ret}): {stderr[-500:]}")
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+
+    return output_mp4
+
+
+if __name__ == "__main__":
+    out = render_kroos_vacuum_reel()
+    print(f"Saved 9:16 Instagram Reel MP4 to {out}")
