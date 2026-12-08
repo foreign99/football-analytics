@@ -1,0 +1,57 @@
+# Football Analytics — The Kroos Vacuum
+
+Deterministic football (soccer) analytics combining competitive playing intuition, unit-tested statistical/spatial modeling, and verified agentic workflows.
+
+## Flagship Thesis: The Deep Controller Multiplier
+
+> *How Toni Kroos's post-Casemiro shift into a deep left-pocket controller held Real Madrid together—and why stacking world-class attackers couldn't replace him.*
+
+After Casemiro left Real Madrid in August 2022, Kroos played deeper and aged from 32 to 34—yet his passing volume per 90 **increased every single season** (La Liga, FBref/Opta):
+
+| Season | Tactical Era | Minutes | Passes Att. | Passes / 90 | Pass Comp % |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 2021–22 | Final year of KCM (with Casemiro) | 2,103 | 2,176 | 93.1 | 95.1% |
+| 2022–23 | Post-Casemiro transition (deep #6 / *regista*) | 2,155 | 2,369 | 98.9 | 94.4% |
+| 2023–24 | Final season (4-4-2 diamond, Liga + UCL double) | 2,124 | 2,417 | 102.4 | 94.7% |
+
+---
+
+## Micro-Level Proof: "The Kroos Zone" (StatsBomb Open Data, Euro 2024)
+
+![The Kroos Zone — Euro 2024 Progressive Passes & Switches](outputs/kroos_zone_euro2024.png)
+
+All metrics below are computed deterministically from StatsBomb Open Data (5 Germany matches at UEFA Euro 2024) and checked by [`verify.py`](src/football_analytics/verify.py):
+
+| Player | Passes (Comp %) | Open-Play Prog. Passes | Open-Play Switches (>35m) | Under Pressure (Comp %) | Left Half-Space Share | Mean ± Std Pass Length |
+| --- | --- | ---: | ---: | --- | ---: | --- |
+| **Toni Kroos** | **545 (89.7%)** | **87** | **10** | **73 (90.4%)** | **32.1%** | **17.2m ± 10.8m** |
+| Joshua Kimmich | 411 (89.3%) | 45 | 0 | 41 (92.7%) | 0.5% | 15.2m ± 8.3m |
+| Robert Andrich | 234 (89.3%) | 27 | 4 | 15 (80.0%) | 22.2% | 14.7m ± 9.3m |
+| İlkay Gündoğan | 168 (86.3%) | 11 | 3 | 25 (72.0%) | 18.5% | 13.6m ± 9.0m |
+
+---
+
+## Core Architecture: Verified Math Only
+
+1. **Deterministic Engine (`src/football_analytics/`):** All coordinate transforms, progressive passes, switches, and valuation models live in versioned Python/DuckDB modules—never raw LLM arithmetic.
+2. **Automated Guardrails (`verify.py`):** Every output is checked against domain invariants (probability bounds, Markov row sums, pitch coordinate bounds, match-score reconciliation, sample-size warnings).
+3. **Test Suite (`tests/`):** Full `pytest` coverage across coordinate math, verification guardrails, metric calculations, and plot generation.
+
+---
+
+## Quickstart
+
+```bash
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+
+# Ingest Germany Euro 2024 StatsBomb Open Data into local DuckDB
+.\.venv\Scripts\python.exe -m football_analytics.ingest_statsbomb
+
+# Generate the Kroos Zone pitch visualization
+.\.venv\Scripts\python.exe -m football_analytics.plots
+
+# Run verification tests and linter
+.\.venv\Scripts\python.exe -m pytest -v
+.\.venv\Scripts\ruff.exe check src tests
+```
