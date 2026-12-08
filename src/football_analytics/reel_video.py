@@ -74,13 +74,41 @@ def _load_circular_portrait(path: Path, size: int, ring_color: tuple[int, int, i
     return out
 
 
+def _load_action_cutout(path: Path, target_h: int) -> Image.Image | None:
+    """Load a transparent full/upper-body action PNG with subtle bottom fade."""
+    if not path.exists():
+        return None
+    src = Image.open(path).convert("RGBA")
+    # Trim transparent margins cleanly
+    bbox = src.getbbox()
+    if bbox:
+        src = src.crop(bbox)
+    w, h = src.size
+    new_w = max(1, int(w * (target_h / h)))
+    resized = src.resize((new_w, target_h), Image.Resampling.LANCZOS)
+
+    # Smooth gradient fade across the bottom 18% so the cutout melts into the dark canvas.
+    alpha = resized.getchannel("A")
+    fade_start = int(target_h * 0.82)
+    alpha_px = alpha.load()
+    if alpha_px is not None:
+        for y in range(fade_start, target_h):
+            factor = 1.0 - (y - fade_start) / max(1, target_h - fade_start)
+            for x in range(new_w):
+                alpha_px[x, y] = int(alpha_px[x, y] * factor)
+    resized.putalpha(alpha)
+    return resized
+
+
 def _load_cutout_assets() -> dict[str, Image.Image | None]:
     kroos_path = (
         CUTOUTS_DIR / "kroos.png"
         if (CUTOUTS_DIR / "kroos.png").exists()
         else CUTOUTS_DIR / "kroos.jpg"
     )
+    action_path = CUTOUTS_DIR / "kroos_action.png"
     return {
+        "kroos_action": _load_action_cutout(action_path, 520),
         "kroos_lg": _load_circular_portrait(kroos_path, 250),
         "kroos_node": _load_circular_portrait(kroos_path, 86),
     }
@@ -372,10 +400,14 @@ def _render_hook_frame(
         _draw_centered(draw, "SO WHY DID THEY", 745, fonts["h2"], ACCENT_CYAN, shadow=True)
         _draw_centered(draw, "LOSE CONTROL?", 835, fonts["hero"], ACCENT_GOLD, shadow=True)
 
-    # Clean Kroos cutout badge rises without duplicating the voiceover text
+    # True transparent on-pitch action cutout rises cleanly (falls back to portrait badge)
+    kroos_action = cutouts.get("kroos_action")
     kroos_lg = cutouts.get("kroos_lg")
-    p_k = _ease_out_cubic((t - 1.7) / 0.38)
-    if kroos_lg is not None and p_k > 0:
+    p_k = _ease_out_cubic((t - 1.55) / 0.40)
+    if kroos_action is not None and p_k > 0:
+        yk = int(995 + (1.0 - p_k) * 45)
+        img.paste(kroos_action, ((WIDTH - kroos_action.width) // 2, yk), kroos_action)
+    elif kroos_lg is not None and p_k > 0:
         yk = int(1055 + (1.0 - p_k) * 35)
         img.paste(kroos_lg, ((WIDTH - kroos_lg.width) // 2, yk), kroos_lg)
 
@@ -632,13 +664,16 @@ def render_cover_frame(
         draw, "WHY SUPERSTARS COULDN'T REPLACE HIM", 815, fonts["label"], ACCENT_CYAN
     )
 
+    kroos_action = cutouts.get("kroos_action")
     kroos_lg = cutouts.get("kroos_lg")
-    if kroos_lg is not None:
+    if kroos_action is not None:
+        img.paste(kroos_action, ((WIDTH - kroos_action.width) // 2, 870), kroos_action)
+    elif kroos_lg is not None:
         img.paste(kroos_lg, ((WIDTH - kroos_lg.width) // 2, 910), kroos_lg)
 
-    _draw_centered(draw, "102.4 PASSES / 90  ·  3.4 SWITCHES / 90", 1215, fonts["sub"], TEXT_PRIMARY)
+    _draw_centered(draw, "102.4 PASSES / 90  ·  3.4 SWITCHES / 90", 1425, fonts["sub"], TEXT_PRIMARY)
     if channel_name:
-        _draw_centered(draw, channel_name.upper(), 1300, fonts["label"], TEXT_MUTED)
+        _draw_centered(draw, channel_name.upper(), 1500, fonts["label"], TEXT_MUTED)
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     img.save(output_path)
