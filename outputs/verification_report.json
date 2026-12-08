@@ -1,0 +1,129 @@
+{
+  "dataset": "euro2024_germany.duckdb",
+  "all_checks_passed": true,
+  "checks": [
+    {
+      "name": "official_match_score_reconciliation",
+      "passed": true,
+      "details": {
+        "matches": [
+          {
+            "match_id": 3930158,
+            "fixture": "Germany 5-1 Scotland",
+            "computed": "5-1",
+            "matched": true
+          },
+          {
+            "match_id": 3930168,
+            "fixture": "Germany 2-0 Hungary",
+            "computed": "2-0",
+            "matched": true
+          },
+          {
+            "match_id": 3930176,
+            "fixture": "Switzerland 1-1 Germany",
+            "computed": "1-1",
+            "matched": true
+          },
+          {
+            "match_id": 3940983,
+            "fixture": "Germany 2-0 Denmark",
+            "computed": "2-0",
+            "matched": true
+          },
+          {
+            "match_id": 3942226,
+            "fixture": "Spain 2-1 Germany",
+            "computed": "2-1",
+            "matched": true
+          }
+        ],
+        "errors": []
+      }
+    },
+    {
+      "name": "sql_vs_python_passes[Toni Kroos]",
+      "passed": true,
+      "details": {
+        "attempted": 545,
+        "completed": 489,
+        "completion_rate": 0.8972,
+        "open_play_progressive_passes": 87,
+        "open_play_switches_35m": 10,
+        "under_pressure_attempted": 73,
+        "under_pressure_completed": 66,
+        "under_pressure_completion_rate": 0.9041,
+        "left_half_space_share": 0.3211,
+        "mismatches": []
+      }
+    },
+    {
+      "name": "sql_vs_python_passes[Joshua Kimmich]",
+      "passed": true,
+      "details": {
+        "attempted": 411,
+        "completed": 367,
+        "completion_rate": 0.8929,
+        "open_play_progressive_passes": 45,
+        "open_play_switches_35m": 0,
+        "under_pressure_attempted": 41,
+        "under_pressure_completed": 38,
+        "under_pressure_completion_rate": 0.9268,
+        "left_half_space_share": 0.0049,
+        "mismatches": []
+      }
+    },
+    {
+      "name": "sql_vs_python_passes[Robert Andrich]",
+      "passed": true,
+      "details": {
+        "attempted": 234,
+        "completed": 209,
+        "completion_rate": 0.8932,
+        "open_play_progressive_passes": 27,
+        "open_play_switches_35m": 4,
+        "under_pressure_attempted": 15,
+        "under_pressure_completed": 12,
+        "under_pressure_completion_rate": 0.8,
+        "left_half_space_share": 0.2222,
+        "mismatches": []
+      }
+    },
+    {
+      "name": "sql_vs_python_passes[\u0130lkay G\u00fcndo\u011fan]",
+      "passed": true,
+      "details": {
+        "attempted": 168,
+        "completed": 145,
+        "completion_rate": 0.8631,
+        "open_play_progressive_passes": 11,
+        "open_play_switches_35m": 3,
+        "under_pressure_attempted": 25,
+        "under_pressure_completed": 18,
+        "under_pressure_completion_rate": 0.72,
+        "left_half_space_share": 0.1845,
+        "mismatches": []
+      }
+    },
+    {
+      "name": "markov_xt_invariants",
+      "passed": true,
+      "details": {
+        "grid_shape": [
+          8,
+          12
+        ],
+        "iterations": 50,
+        "max_delta": 8.409850612862285e-07,
+        "errors": [],
+        "warnings": [],
+        "player_open_play_pass_xt": {
+          "Toni Kroos": 1.1044,
+          "Joshua Kimmich": 1.0648,
+          "Robert Andrich": 0.3938,
+          "\u0130lkay G\u00fcndo\u011fan": 0.2425
+        }
+      }
+    }
+  ]
+}
