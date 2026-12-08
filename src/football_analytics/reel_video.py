@@ -5,9 +5,19 @@ from __future__ import annotations
 import math
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
+
+from football_analytics.voiceover import (
+    DEFAULT_RATE,
+    DEFAULT_VOICE,
+    STORY_1_SCRIPT,
+    CaptionCue,
+    generate_story_voiceover,
+    write_srt_file,
+)
 
 WIDTH = 1080
 HEIGHT = 1920
@@ -311,13 +321,78 @@ def _resolve_ffmpeg() -> str:
         ) from exc
 
 
+def _draw_caption_overlay(
+    img: Image.Image,
+    text: str,
+    font: ImageFont.FreeTypeFont | ImageFont.ImageFont,
+    y_center: int = 1510,
+) -> Image.Image:
+    """Burn in a crisp, high-contrast Instagram Reel caption pill."""
+    if not text:
+        return img
+
+    draw = ImageDraw.Draw(img, "RGBA")
+    # Wrap cleanly if line is wider than 900px
+    words = text.split()
+    lines: list[str] = []
+    cur = ""
+    for w in words:
+        trial = f"{cur} {w}".strip()
+        bbox = draw.textbbox((0, 0), trial, font=font)
+        if bbox[2] - bbox[0] <= 880 or not cur:
+            cur = trial
+        else:
+            lines.append(cur)
+            cur = w
+    if cur:
+        lines.append(cur)
+
+    line_heights: list[int] = []
+    line_widths: list[int] = []
+    for ln in lines:
+        b = draw.textbbox((0, 0), ln, font=font)
+        line_widths.append(b[2] - b[0])
+        line_heights.append(b[3] - b[1])
+
+    pad_x, pad_y, gap = 36, 20, 12
+    box_w = max(line_widths) + pad_x * 2
+    box_h = sum(line_heights) + gap * (len(lines) - 1) + pad_y * 2
+    left = (WIDTH - box_w) // 2
+    top = y_center - box_h // 2
+
+    draw.rounded_rectangle(
+        [left, top, left + box_w, top + box_h],
+        radius=20,
+        fill=(10, 14, 18, 228),
+        outline=(246, 201, 69, 210),
+        width=2,
+    )
+
+    cur_y = top + pad_y
+    for ln, lw, lh in zip(lines, line_widths, line_heights, strict=True):
+        draw.text(((WIDTH - lw) // 2, cur_y), ln, font=font, fill=TEXT_PRIMARY)
+        cur_y += lh + gap
+
+    return img
+
+
+def _active_caption(cues: list[CaptionCue], t: float) -> str:
+    for cue in cues:
+        if cue.start_s <= t <= cue.end_s:
+            return cue.text
+    return ""
+
+
 def render_kroos_vacuum_reel(
     output_mp4: Path = DEFAULT_MP4,
     madrid_chart: Path = MADRID_IMG,
     euro_chart: Path = EURO_IMG,
     fps: int = FPS,
+    with_voiceover: bool = True,
+    voice: str = DEFAULT_VOICE,
+    rate: str = DEFAULT_RATE,
 ) -> Path:
-    """Render the full 25-second 1080x1920 9:16 Instagram Reel MP4."""
+    """Render the 1080x1920 9:16 Instagram Reel MP4 with synced voiceover + captions."""
     ffmpeg = _resolve_ffmpeg()
     madrid_img = Image.open(madrid_chart).convert("RGB").resize((WIDTH, HEIGHT))
     euro_img = Image.open(euro_chart).convert("RGB").resize((WIDTH, HEIGHT))
@@ -331,87 +406,147 @@ def render_kroos_vacuum_reel(
         "body_bold": _load_font(40, bold=True),
         "body": _load_font(38, bold=False),
         "body_sm": _load_font(30, bold=False),
+        "caption": _load_font(36, bold=True),
         "footer": _load_font(26, bold=False),
     }
 
     output_mp4.parent.mkdir(parents=True, exist_ok=True)
-    cmd = [
-        ffmpeg,
-        "-y",
-        "-f",
-        "rawvideo",
-        "-vcodec",
-        "rawvideo",
-        "-pix_fmt",
-        "rgb24",
-        "-s",
-        f"{WIDTH}x{HEIGHT}",
-        "-r",
-        str(fps),
-        "-i",
-        "-",
-        "-c:v",
-        "libx264",
-        "-pix_fmt",
-        "yuv420p",
-        "-preset",
-        "fast",
-        "-crf",
-        "20",
-        "-movflags",
-        "+faststart",
-        str(output_mp4),
-    ]
+    srt_path = output_mp4.with_suffix(".srt")
 
-    # Scene durations in seconds (total = 25.0s)
-    scenes = [
-        ("hook", 4.0),
-        ("shift", 6.0),
-        ("madrid", 6.5),
-        ("euro", 4.5),
-        ("outro", 4.0),
-    ]
+    with tempfile.TemporaryDirectory() as tmp_dir_str:
+        tmp_dir = Path(tmp_dir_str)
+        audio_path: Path | None = None
 
-    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
-    assert proc.stdin is not None
-    try:
-        for scene_name, dur in scenes:
-            n_frames = math.ceil(dur * fps)
-            for i in range(n_frames):
-                t = i / fps
-                if scene_name == "hook":
-                    frame = _render_hook_frame(t, fonts)
-                elif scene_name == "shift":
-                    frame = _render_shift_frame(t, fonts)
-                elif scene_name == "madrid":
-                    frame = _render_chart_spotlight(
-                        madrid_img,
-                        t,
-                        dur,
-                        "147 SWITCHES > 35m (45 MATCHES)",
-                        "More than Modric (72) + Casemiro (73) combined",
-                        fonts,
-                    )
-                elif scene_name == "euro":
-                    frame = _render_chart_spotlight(
-                        euro_img,
-                        t,
-                        dur,
-                        "90.4% ACCURACY UNDER PRESSURE",
-                        "87 open-play progressive passes in 5 Euro 2024 games",
-                        fonts,
-                    )
-                else:
-                    frame = _render_outro_frame(t, fonts)
-                proc.stdin.write(frame.tobytes())
-        proc.stdin.close()
-        stderr = proc.stderr.read().decode("utf-8", errors="ignore") if proc.stderr else ""
-        ret = proc.wait()
-        if ret != 0:
-            raise RuntimeError(f"ffmpeg failed (code {ret}): {stderr[-500:]}")
-    finally:
-        if proc.poll() is None:
-            proc.kill()
+        if with_voiceover:
+            scene_audios, audio_path = generate_story_voiceover(
+                ffmpeg_exe=ffmpeg,
+                work_dir=tmp_dir / "voice",
+                script=STORY_1_SCRIPT,
+                voice=voice,
+                rate=rate,
+            )
+            write_srt_file(scene_audios, srt_path)
+            scenes: list[tuple[str, float, list[CaptionCue]]] = [
+                (sa.scene, sa.duration_s, sa.cues) for sa in scene_audios
+            ]
+        else:
+            scenes = [
+                ("hook", 4.0, []),
+                ("shift", 6.0, []),
+                ("madrid", 6.5, []),
+                ("euro", 4.5, []),
+                ("outro", 4.0, []),
+            ]
+
+        video_only_mp4 = tmp_dir / "video_only.mp4" if audio_path else output_mp4
+        cmd = [
+            ffmpeg,
+            "-y",
+            "-f",
+            "rawvideo",
+            "-vcodec",
+            "rawvideo",
+            "-pix_fmt",
+            "rgb24",
+            "-s",
+            f"{WIDTH}x{HEIGHT}",
+            "-r",
+            str(fps),
+            "-i",
+            "-",
+            "-c:v",
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            "-preset",
+            "fast",
+            "-crf",
+            "20",
+            "-movflags",
+            "+faststart",
+            str(video_only_mp4),
+        ]
+
+        proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
+        assert proc.stdin is not None
+        try:
+            for scene_name, dur, cues in scenes:
+                n_frames = math.ceil(dur * fps)
+                for i in range(n_frames):
+                    t = i / fps
+                    if scene_name == "hook":
+                        frame = _render_hook_frame(t, fonts)
+                        cap_y = 1520
+                    elif scene_name == "shift":
+                        frame = _render_shift_frame(t, fonts)
+                        cap_y = 1660
+                    elif scene_name == "madrid":
+                        frame = _render_chart_spotlight(
+                            madrid_img,
+                            t,
+                            dur,
+                            "147 SWITCHES > 35m (45 MATCHES)",
+                            "More than Modric (72) + Casemiro (73) combined",
+                            fonts,
+                        )
+                        cap_y = 1430
+                    elif scene_name == "euro":
+                        frame = _render_chart_spotlight(
+                            euro_img,
+                            t,
+                            dur,
+                            "90.4% ACCURACY UNDER PRESSURE",
+                            "87 open-play progressive passes in 5 Euro 2024 games",
+                            fonts,
+                        )
+                        cap_y = 1430
+                    else:
+                        frame = _render_outro_frame(t, fonts)
+                        cap_y = 1525
+
+                    caption_text = _active_caption(cues, t)
+                    if caption_text:
+                        frame = _draw_caption_overlay(
+                            frame, caption_text, fonts["caption"], y_center=cap_y
+                        )
+                    proc.stdin.write(frame.tobytes())
+            proc.stdin.close()
+            stderr = proc.stderr.read().decode("utf-8", errors="ignore") if proc.stderr else ""
+            ret = proc.wait()
+            if ret != 0:
+                raise RuntimeError(f"ffmpeg video encode failed (code {ret}): {stderr[-500:]}")
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+
+        if audio_path is not None:
+            mux_cmd = [
+                ffmpeg,
+                "-y",
+                "-i",
+                str(video_only_mp4),
+                "-i",
+                str(audio_path),
+                "-i",
+                str(srt_path),
+                "-c:v",
+                "copy",
+                "-c:a",
+                "aac",
+                "-b:a",
+                "192k",
+                "-c:s",
+                "mov_text",
+                "-metadata:s:s:0",
+                "language=eng",
+                "-shortest",
+                "-movflags",
+                "+faststart",
+                str(output_mp4),
+            ]
+            mux = subprocess.run(mux_cmd, capture_output=True, text=True, check=False)
+            if mux.returncode != 0:
+                raise RuntimeError(f"ffmpeg mux failed: {mux.stderr[-500:]}")
 
     return output_mp4
 
