@@ -68,20 +68,67 @@ def _probe_audio_duration(ffmpeg_exe: str, audio_path: Path) -> float:
     return hrs * 3600.0 + mins * 60.0 + secs
 
 
-def _group_word_boundaries(
-    word_events: list[tuple[float, float, str]], max_words: int = 3
-) -> list[CaptionCue]:
-    """Group exact WordBoundary (start_s, end_s, word) events into snappy 2-3 word cues."""
-    cues: list[CaptionCue] = []
-    for i in range(0, len(word_events), max_words):
-        chunk = word_events[i : i + max_words]
-        if not chunk:
+SENTENCE_BREAK = re.compile(r"[.?!;:,—]")
+
+
+def _sentence_end_flags(words: list[str], source_text: str) -> list[bool]:
+    """Flag words followed by punctuation in the script, so cues never straddle a break."""
+    flags: list[bool] = []
+    cursor = 0
+    for word in words:
+        found = source_text.find(word, cursor)
+        if found < 0:
+            flags.append(False)
             continue
-        start_s = chunk[0][0]
-        end_s = chunk[-1][1]
-        text = " ".join(w[2] for w in chunk)
-        cues.append(CaptionCue(start_s=start_s, end_s=end_s, text=text))
-    return cues
+        cursor = found + len(word)
+        gap = re.match(r"[^\w]*", source_text[cursor:])
+        flags.append(bool(gap and SENTENCE_BREAK.search(gap.group(0))))
+    return flags
+
+
+def _display_word(word: str, display_map: dict[str, str] | None) -> str:
+    return display_map.get(word, word) if display_map else word
+
+
+def _group_word_boundaries(
+    word_events: list[tuple[float, float, str]],
+    max_words: int = 3,
+    source_text: str = "",
+    display_map: dict[str, str] | None = None,
+) -> list[CaptionCue]:
+    """Group WordBoundary (start_s, end_s, word) events into 1-3 word cues that end at punctuation.
+
+    Each phrase between punctuation is split into evenly sized cues, so a 4-word phrase reads
+    as 2 + 2 rather than leaving one orphan word on screen.
+    """
+    words = [w[2] for w in word_events]
+    breaks = _sentence_end_flags(words, source_text) if source_text else [False] * len(words)
+    phrases: list[list[tuple[float, float, str]]] = [[]]
+    for event, ends_phrase in zip(word_events, breaks, strict=True):
+        phrases[-1].append(event)
+        if ends_phrase:
+            phrases.append([])
+    return [
+        _cue_from_chunk(chunk, display_map)
+        for phrase in phrases
+        if phrase
+        for chunk in _even_chunks(phrase, max_words)
+    ]
+
+
+def _even_chunks(items: list, max_size: int) -> list[list]:
+    n_chunks = -(-len(items) // max_size)
+    base, extra = divmod(len(items), n_chunks)
+    sizes = [base + (1 if i < extra else 0) for i in range(n_chunks)]
+    starts = [sum(sizes[:i]) for i in range(n_chunks)]
+    return [items[s : s + size] for s, size in zip(starts, sizes, strict=True)]
+
+
+def _cue_from_chunk(
+    chunk: list[tuple[float, float, str]], display_map: dict[str, str] | None
+) -> CaptionCue:
+    text = " ".join(_display_word(w[2], display_map) for w in chunk)
+    return CaptionCue(start_s=chunk[0][0], end_s=chunk[-1][1], text=text)
 
 
 def _fallback_cues(text: str, duration_s: float) -> list[CaptionCue]:
@@ -122,6 +169,7 @@ def generate_story_voiceover(
     voice: str = DEFAULT_VOICE,
     rate: str = DEFAULT_RATE,
     scene_pad_s: float = 0.14,
+    display_map: dict[str, str] | None = None,
 ) -> tuple[list[SceneAudio], Path]:
     """Synthesize per-scene MP3s with millisecond-accurate WordBoundary captions."""
     work_dir.mkdir(parents=True, exist_ok=True)
@@ -155,7 +203,7 @@ def generate_story_voiceover(
             check=True,
         )
         cues = (
-            _group_word_boundaries(word_events, max_words=3)
+            _group_word_boundaries(word_events, 3, text, display_map)
             if word_events
             else _fallback_cues(text, speech_dur)
         )

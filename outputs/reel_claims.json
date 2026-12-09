@@ -1,0 +1,589 @@
+{
+  "reel_02": {
+    "dataset": "StatsBomb Open Data, 45 Real Madrid matches 2014-21",
+    "players": {
+      "Toni Kroos": {
+        "switches_35m": 147,
+        "est_minutes": 3913.0,
+        "switches_p90": 3.381
+      },
+      "Luka Modrić": {
+        "switches_35m": 72,
+        "est_minutes": 3385.0,
+        "switches_p90": 1.9143
+      },
+      "Carlos Henrique Casimiro": {
+        "switches_35m": 73,
+        "est_minutes": 2069.0,
+        "switches_p90": 3.1754
+      }
+    },
+    "kroos_vs_modric_ratio": 1.7662,
+    "sql_minutes_mismatches": [],
+    "passed": true
+  },
+  "reel_03": {
+    "dataset": "StatsBomb Open Data, UEFA Euro 2024 (51 matches)",
+    "matches": 51,
+    "pool_size": 33,
+    "min_minutes": 270.0,
+    "n_features": 7,
+    "kroos": {
+      "rank": 0,
+      "player": "Toni Kroos",
+      "team": "Germany",
+      "minutes": 488.0,
+      "similarity": 1.0,
+      "top5_stability": 1.0,
+      "passes_p90": 100.51,
+      "prog_p90": 16.05,
+      "switches_p90": 1.84
+    },
+    "ranking": [
+      {
+        "rank": 1,
+        "player": "Pierre-Emile Højbjerg",
+        "team": "Denmark",
+        "minutes": 366.0,
+        "similarity": 0.8705,
+        "top5_stability": 0.857,
+        "passes_p90": 73.28,
+        "prog_p90": 9.59,
+        "switches_p90": 0.98
+      },
+      {
+        "rank": 2,
+        "player": "Rodrigo Hernández Cascante",
+        "team": "Spain",
+        "minutes": 540.0,
+        "similarity": 0.8278,
+        "top5_stability": 1.0,
+        "passes_p90": 72.67,
+        "prog_p90": 8.5,
+        "switches_p90": 1.33
+      },
+      {
+        "rank": 3,
+        "player": "Fabián Ruiz Peña",
+        "team": "Spain",
+        "minutes": 573.0,
+        "similarity": 0.8053,
+        "top5_stability": 1.0,
+        "passes_p90": 68.64,
+        "prog_p90": 6.6,
+        "switches_p90": 1.1
+      },
+      {
+        "rank": 4,
+        "player": "Granit Xhaka",
+        "team": "Switzerland",
+        "minutes": 496.0,
+        "similarity": 0.7063,
+        "top5_stability": 0.857,
+        "passes_p90": 73.67,
+        "prog_p90": 7.62,
+        "switches_p90": 0.54
+      },
+      {
+        "rank": 5,
+        "player": "Aurélien Djani Tchouaméni",
+        "team": "France",
+        "minutes": 482.0,
+        "similarity": 0.6744,
+        "top5_stability": 0.714,
+        "passes_p90": 71.14,
+        "prog_p90": 9.52,
+        "switches_p90": 3.73
+      },
+      {
+        "rank": 6,
+        "player": "Vitor Machado Ferreira",
+        "team": "Portugal",
+        "minutes": 357.0,
+        "similarity": 0.5907,
+        "top5_stability": 0.143,
+        "passes_p90": 82.18,
+        "prog_p90": 5.29,
+        "switches_p90": 1.01
+      },
+      {
+        "rank": 7,
+        "player": "Robert Andrich",
+        "team": "Germany",
+        "minutes": 326.0,
+        "similarity": 0.5437,
+        "top5_stability": 0.143,
+        "passes_p90": 64.6,
+        "prog_p90": 7.45,
+        "switches_p90": 1.1
+      },
+      {
+        "rank": 8,
+        "player": "Nicolò Barella",
+        "team": "Italy",
+        "minutes": 353.0,
+        "similarity": 0.477,
+        "top5_stability": 0.143,
+        "passes_p90": 68.07,
+        "prog_p90": 5.35,
+        "switches_p90": 1.02
+      },
+      {
+        "rank": 9,
+        "player": "Jerdy Schouten",
+        "team": "Netherlands",
+        "minutes": 523.0,
+        "similarity": 0.4019,
+        "top5_stability": 0.0,
+        "passes_p90": 56.44,
+        "prog_p90": 8.26,
+        "switches_p90": 0.34
+      },
+      {
+        "rank": 10,
+        "player": "Declan Rice",
+        "team": "England",
+        "minutes": 711.0,
+        "similarity": 0.3288,
+        "top5_stability": 0.143,
+        "passes_p90": 67.59,
+        "prog_p90": 4.3,
+        "switches_p90": 1.77
+      },
+      {
+        "rank": 11,
+        "player": "Stanislav Lobotka",
+        "team": "Slovakia",
+        "minutes": 408.0,
+        "similarity": 0.3161,
+        "top5_stability": null,
+        "passes_p90": 53.6,
+        "prog_p90": 5.96,
+        "switches_p90": 0.88
+      },
+      {
+        "rank": 12,
+        "player": "Hakan Çalhanoğlu",
+        "team": "Turkey",
+        "minutes": 367.0,
+        "similarity": 0.3083,
+        "top5_stability": null,
+        "passes_p90": 63.27,
+        "prog_p90": 4.66,
+        "switches_p90": 2.7
+      },
+      {
+        "rank": 13,
+        "player": "Amadou Onana",
+        "team": "Belgium",
+        "minutes": 379.0,
+        "similarity": 0.1786,
+        "top5_stability": null,
+        "passes_p90": 56.04,
+        "prog_p90": 4.27,
+        "switches_p90": 1.66
+      },
+      {
+        "rank": 14,
+        "player": "Kristjan Asllani",
+        "team": "Albania",
+        "minutes": 287.0,
+        "similarity": 0.1494,
+        "top5_stability": null,
+        "passes_p90": 60.52,
+        "prog_p90": 5.96,
+        "switches_p90": 1.57
+      },
+      {
+        "rank": 15,
+        "player": "João Maria Lobo Alves Palhinha Gonçalves",
+        "team": "Portugal",
+        "minutes": 307.0,
+        "similarity": 0.1268,
+        "top5_stability": null,
+        "passes_p90": 54.23,
+        "prog_p90": 4.69,
+        "switches_p90": 3.52
+      },
+      {
+        "rank": 16,
+        "player": "Giorgi Kochorashvili",
+        "team": "Georgia",
+        "minutes": 379.0,
+        "similarity": 0.0994,
+        "top5_stability": null,
+        "passes_p90": 41.79,
+        "prog_p90": 5.7,
+        "switches_p90": 1.19
+      },
+      {
+        "rank": 17,
+        "player": "Nicolas Seiwald",
+        "team": "Austria",
+        "minutes": 385.0,
+        "similarity": 0.0266,
+        "top5_stability": null,
+        "passes_p90": 54.47,
+        "prog_p90": 6.78,
+        "switches_p90": 0.0
+      },
+      {
+        "rank": 18,
+        "player": "N'Golo Kanté",
+        "team": "France",
+        "minutes": 527.0,
+        "similarity": 0.0123,
+        "top5_stability": null,
+        "passes_p90": 55.33,
+        "prog_p90": 5.64,
+        "switches_p90": 0.51
+      },
+      {
+        "rank": 19,
+        "player": "Adrien Rabiot",
+        "team": "France",
+        "minutes": 379.0,
+        "similarity": -0.0092,
+        "top5_stability": null,
+        "passes_p90": 55.8,
+        "prog_p90": 6.41,
+        "switches_p90": 0.0
+      },
+      {
+        "rank": 20,
+        "player": "Tijjani Reijnders",
+        "team": "Netherlands",
+        "minutes": 515.0,
+        "similarity": -0.3472,
+        "top5_stability": null,
+        "passes_p90": 47.18,
+        "prog_p90": 4.72,
+        "switches_p90": 0.17
+      },
+      {
+        "rank": 21,
+        "player": "Timi Elšnik",
+        "team": "Slovenia",
+        "minutes": 364.0,
+        "similarity": -0.3929,
+        "top5_stability": null,
+        "passes_p90": 28.93,
+        "prog_p90": 4.2,
+        "switches_p90": 0.99
+      },
+      {
+        "rank": 22,
+        "player": "Ylber Ramadani",
+        "team": "Albania",
+        "minutes": 273.0,
+        "similarity": -0.4173,
+        "top5_stability": null,
+        "passes_p90": 35.6,
+        "prog_p90": 1.98,
+        "switches_p90": 0.99
+      },
+      {
+        "rank": 23,
+        "player": "Marius Mihai Marin",
+        "team": "Romania",
+        "minutes": 305.0,
+        "similarity": -0.4663,
+        "top5_stability": null,
+        "passes_p90": 30.1,
+        "prog_p90": 3.25,
+        "switches_p90": 0.3
+      },
+      {
+        "rank": 24,
+        "player": "András Schäfer",
+        "team": "Hungary",
+        "minutes": 291.0,
+        "similarity": -0.4842,
+        "top5_stability": null,
+        "passes_p90": 40.52,
+        "prog_p90": 4.64,
+        "switches_p90": 0.62
+      },
+      {
+        "rank": 25,
+        "player": "Konrad Laimer",
+        "team": "Austria",
+        "minutes": 280.0,
+        "similarity": -0.4987,
+        "top5_stability": null,
+        "passes_p90": 41.14,
+        "prog_p90": 4.82,
+        "switches_p90": 0.32
+      },
+      {
+        "rank": 26,
+        "player": "Adam Gnezda Čerin",
+        "team": "Slovenia",
+        "minutes": 408.0,
+        "similarity": -0.5103,
+        "top5_stability": null,
+        "passes_p90": 36.4,
+        "prog_p90": 3.09,
+        "switches_p90": 1.32
+      },
+      {
+        "rank": 27,
+        "player": "Remo Freuler",
+        "team": "Switzerland",
+        "minutes": 455.0,
+        "similarity": -0.5188,
+        "top5_stability": null,
+        "passes_p90": 46.29,
+        "prog_p90": 3.36,
+        "switches_p90": 0.2
+      },
+      {
+        "rank": 28,
+        "player": "Nicolae Claudiu Stanciu",
+        "team": "Romania",
+        "minutes": 361.0,
+        "similarity": -0.5512,
+        "top5_stability": null,
+        "passes_p90": 28.67,
+        "prog_p90": 2.99,
+        "switches_p90": 1.25
+      },
+      {
+        "rank": 29,
+        "player": "Ondrej Duda",
+        "team": "Slovakia",
+        "minutes": 332.0,
+        "similarity": -0.5922,
+        "top5_stability": null,
+        "passes_p90": 47.44,
+        "prog_p90": 2.44,
+        "switches_p90": 0.27
+      },
+      {
+        "rank": 30,
+        "player": "Răzvan Gabriel Marin",
+        "team": "Romania",
+        "minutes": 367.0,
+        "similarity": -0.6233,
+        "top5_stability": null,
+        "passes_p90": 26.98,
+        "prog_p90": 1.96,
+        "switches_p90": 0.25
+      },
+      {
+        "rank": 31,
+        "player": "Juraj Kucka",
+        "team": "Slovakia",
+        "minutes": 348.0,
+        "similarity": -0.6462,
+        "top5_stability": null,
+        "passes_p90": 32.33,
+        "prog_p90": 2.84,
+        "switches_p90": 0.0
+      },
+      {
+        "rank": 32,
+        "player": "Kobbie Mainoo",
+        "team": "England",
+        "minutes": 380.0,
+        "similarity": -0.6556,
+        "top5_stability": null,
+        "passes_p90": 48.08,
+        "prog_p90": 0.95,
+        "switches_p90": 0.47
+      },
+      {
+        "rank": 33,
+        "player": "Tomáš Souček",
+        "team": "Czech Republic",
+        "minutes": 287.0,
+        "similarity": -0.732,
+        "top5_stability": null,
+        "passes_p90": 27.6,
+        "prog_p90": 3.14,
+        "switches_p90": 0.63
+      }
+    ],
+    "most_switches_p90": {
+      "rank": 5,
+      "player": "Aurélien Djani Tchouaméni",
+      "team": "France",
+      "minutes": 482.0,
+      "similarity": 0.6744,
+      "top5_stability": 0.714,
+      "passes_p90": 71.14,
+      "prog_p90": 9.52,
+      "switches_p90": 3.73
+    },
+    "most_passes_p90_excl_kroos": {
+      "rank": 6,
+      "player": "Vitor Machado Ferreira",
+      "team": "Portugal",
+      "minutes": 357.0,
+      "similarity": 0.5907,
+      "top5_stability": 0.143,
+      "passes_p90": 82.18,
+      "prog_p90": 5.29,
+      "switches_p90": 1.01
+    },
+    "most_prog_p90_excl_kroos": {
+      "rank": 1,
+      "player": "Pierre-Emile Højbjerg",
+      "team": "Denmark",
+      "minutes": 366.0,
+      "similarity": 0.8705,
+      "top5_stability": 0.857,
+      "passes_p90": 73.28,
+      "prog_p90": 9.59,
+      "switches_p90": 0.98
+    },
+    "avg_pass_position": {
+      "Adam Gnezda Čerin": [
+        65.79,
+        50.25
+      ],
+      "Adrien Rabiot": [
+        69.2,
+        28.12
+      ],
+      "Amadou Onana": [
+        59.78,
+        44.61
+      ],
+      "András Schäfer": [
+        52.46,
+        37.21
+      ],
+      "Aurélien Djani Tchouaméni": [
+        61.46,
+        35.65
+      ],
+      "Declan Rice": [
+        60.76,
+        31.12
+      ],
+      "Fabián Ruiz Peña": [
+        66.76,
+        30.97
+      ],
+      "Giorgi Kochorashvili": [
+        50.24,
+        36.44
+      ],
+      "Granit Xhaka": [
+        59.96,
+        32.32
+      ],
+      "Hakan Çalhanoğlu": [
+        65.7,
+        35.99
+      ],
+      "Jerdy Schouten": [
+        60.82,
+        49.74
+      ],
+      "João Maria Lobo Alves Palhinha Gonçalves": [
+        56.96,
+        41.13
+      ],
+      "Juraj Kucka": [
+        66.54,
+        55.27
+      ],
+      "Kobbie Mainoo": [
+        68.62,
+        47.7
+      ],
+      "Konrad Laimer": [
+        68.76,
+        38.56
+      ],
+      "Kristjan Asllani": [
+        56.95,
+        26.71
+      ],
+      "Marius Mihai Marin": [
+        52.7,
+        40.46
+      ],
+      "N'Golo Kanté": [
+        66.73,
+        45.94
+      ],
+      "Nicolae Claudiu Stanciu": [
+        69.88,
+        30.57
+      ],
+      "Nicolas Seiwald": [
+        60.98,
+        47.33
+      ],
+      "Nicolò Barella": [
+        63.97,
+        38.45
+      ],
+      "Ondrej Duda": [
+        61.16,
+        26.4
+      ],
+      "Pierre-Emile Højbjerg": [
+        63.54,
+        36.13
+      ],
+      "Remo Freuler": [
+        65.67,
+        48.19
+      ],
+      "Robert Andrich": [
+        61.9,
+        42.88
+      ],
+      "Rodrigo Hernández Cascante": [
+        62.02,
+        39.5
+      ],
+      "Răzvan Gabriel Marin": [
+        60.12,
+        47.55
+      ],
+      "Stanislav Lobotka": [
+        56.72,
+        36.69
+      ],
+      "Tijjani Reijnders": [
+        66.64,
+        35.73
+      ],
+      "Timi Elšnik": [
+        63.67,
+        37.04
+      ],
+      "Tomáš Souček": [
+        67.78,
+        45.7
+      ],
+      "Toni Kroos": [
+        63.8,
+        34.4
+      ],
+      "Vitor Machado Ferreira": [
+        67.01,
+        40.28
+      ],
+      "Ylber Ramadani": [
+        52.51,
+        41.0
+      ]
+    },
+    "checks": {
+      "pool_matches_similarity_report": true,
+      "top3_matches_similarity_report": true,
+      "similarity_report_invariants": true,
+      "sql_pass_attempts_match": true,
+      "sql_minutes_match": true,
+      "min_minutes_respected": true
+    },
+    "passed": true
+  },
+  "all_passed": true
+}

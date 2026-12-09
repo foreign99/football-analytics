@@ -7,14 +7,12 @@ Inspired by @teactics (3D obsidian pitch), @plaibook.soccer (segmented chapter H
 from __future__ import annotations
 
 import math
-import subprocess
-import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-from football_analytics.audio_fx import generate_sound_bed
+from football_analytics.reel_pipeline import FrameFn, render_reel
 from football_analytics.reel_video import (
     FPS,
     HEIGHT,
@@ -29,14 +27,8 @@ from football_analytics.reel_video import (
     _extract_passes,
     _load_cutout_assets,
     _load_fonts,
-    _resolve_ffmpeg,
 )
-from football_analytics.voiceover import (
-    DEFAULT_VOICE,
-    CaptionCue,
-    generate_story_voiceover,
-    write_srt_file,
-)
+from football_analytics.voiceover import DEFAULT_VOICE, CaptionCue
 
 # Pure matte obsidian palette (@teactics / @admir_footy)
 PURE_BLACK = (0, 0, 0)
@@ -71,9 +63,13 @@ REEL_2_SCRIPT: list[tuple[str, str]] = [
     ),
     (
         "verdict",
-        "Three point four switches per ninety across forty-five tracked Madrid games—nearly double Luka Modric. Can any current Madrid midfielder make this pass? Drop one name below.",
+        "Three point four switches per ninety across forty-five tracked Madrid games, nearly double Luka Modric. Can any current Madrid midfielder make this pass? Drop one name below.",
     ),
 ]
+
+# TTS-friendly spellings in the script, shown with their real accents in captions.
+CAPTION_DISPLAY = {"Modric": "Modrić", "Clasico": "Clásico"}
+CTA_FIRST_WORD = "Can"
 
 
 @dataclass(frozen=True)
@@ -244,14 +240,14 @@ def _draw_chapter_hud(
     chapter_progress: float,
     fonts: dict[str, ImageFont.FreeTypeFont | ImageFont.ImageFont],
     channel_name: str = "Pitch Logic",
+    file_no: int = 2,
+    chapters: list[str] = REEL_2_CHAPTERS,
 ) -> None:
-    """Draw the @plaibook.soccer-style persistent top HUD & 4-segment chapter bar."""
-    # Top dossier tag
-    label = f"{channel_name.upper()}  ·  FILE 02"
+    """Draw the persistent top HUD and the segmented chapter progress bar."""
+    label = f"{channel_name.upper()}  ·  FILE {file_no:02d}"
     draw.text((88, 128), label, font=fonts["body"], fill=TEXT_MUTED)
 
-    # Active chapter pill on top-right
-    active_txt = f"•  0{chapter_idx + 1} {REEL_2_CHAPTERS[chapter_idx]}"
+    active_txt = f"•  0{chapter_idx + 1} {chapters[chapter_idx]}"
     b = draw.textbbox((0, 0), active_txt, font=fonts["body"])
     pw = (b[2] - b[0]) + 34
     px = WIDTH - 88 - pw
@@ -264,13 +260,13 @@ def _draw_chapter_hud(
     )
     draw.text((px + 17, 128), active_txt, font=fonts["body"], fill=NEON_GOLD)
 
-    # 4-segment chapter progress bar
+    n = len(chapters)
     bar_left = 88
     bar_total_w = WIDTH - 176
     gap = 14
-    seg_w = (bar_total_w - gap * 3) // 4
+    seg_w = (bar_total_w - gap * (n - 1)) // n
     y_bar = 186
-    for i in range(4):
+    for i in range(n):
         sx = bar_left + i * (seg_w + gap)
         draw.rounded_rectangle([sx, y_bar, sx + seg_w, y_bar + 7], radius=3, fill=(32, 42, 54))
         if i < chapter_idx:
@@ -484,50 +480,126 @@ def _render_v6_proof(
     return img
 
 
+KROOS_SWITCHES_P90 = 3.38
+MODRIC_SWITCHES_P90 = 1.91
+MINI_PITCH = {"zoom": 0.5, "pan_x": 0.0, "pan_y": 430.0}
+SWITCH_LOOP_S = 1.3
+
+
+@dataclass(frozen=True)
+class VerdictBeats:
+    """Scene-relative times (s) when the CTA question and the 'drop a name' line start."""
+
+    cta_s: float
+    drop_s: float
+
+    @classmethod
+    def from_cues(cls, cues: list[CaptionCue], dur: float) -> VerdictBeats:
+        cta = next((c.start_s for c in cues if c.text.startswith(CTA_FIRST_WORD)), dur * 0.55)
+        drop = next((c.start_s for c in cues if c.text.startswith("Drop")), dur * 0.85)
+        return cls(cta_s=cta, drop_s=drop)
+
+
+def _draw_switch_replay(draw: ImageDraw.ImageDraw, t: float, alpha: float) -> None:
+    """Mini 3D pitch that re-fires the three big-game switches in a loop."""
+    if alpha <= 0.0:
+        return
+    _draw_3d_pitch(draw, highlight_pocket=True, pocket_pulse=t * 3.0, **MINI_PITCH)
+    active = int(t / SWITCH_LOOP_S) % len(ICONIC_SWITCHES)
+    for idx, sw in enumerate(ICONIC_SWITCHES):
+        p0 = project_3d_pitch(sw.x, sw.y, **MINI_PITCH)
+        p1 = project_3d_pitch(sw.ex, sw.ey, **MINI_PITCH)
+        if idx == active:
+            _draw_3d_arc_pass(draw, p0, p1, (t % SWITCH_LOOP_S) / 0.7, NEON_GOLD, arc_height=40.0, width=4)
+        else:
+            draw.line([p0, p1], fill=(*NEON_GOLD, 40), width=2)
+    # Fade the whole replay by painting black over it as it exits.
+    if alpha < 1.0:
+        draw.rectangle([0, 1000, WIDTH, 1530], fill=(0, 0, 0, int(255 * (1.0 - alpha))))
+
+
+def _draw_stat_block(draw: ImageDraw.ImageDraw, t: float, fonts: dict) -> None:
+    tick_p = _ease_out_cubic(t / 1.2)
+    _draw_centered_text(draw, f"{KROOS_SWITCHES_P90 * tick_p:.1f}", 360, fonts["hero"], NEON_GOLD)
+    _draw_centered_text(draw, "SWITCHES > 35M PER 90", 510, fonts["h3"], TEXT_PRIMARY)
+    _draw_centered_text(draw, "45 TRACKED MADRID GAMES · 2014-21", 580, fonts["footer"], TEXT_MUTED)
+
+    # Honest 0-based comparison bars on a 0-4 per-90 scale.
+    rows = [("TONI KROOS", KROOS_SWITCHES_P90, NEON_GOLD), ("LUKA MODRIĆ", MODRIC_SWITCHES_P90, NEON_CYAN)]
+    for idx, (name, val, col) in enumerate(rows):
+        by = 690 + idx * 105
+        draw.text((120, by), f"{name}  {val:.1f}", font=fonts["body"], fill=TEXT_PRIMARY)
+        bw = int((val / 4.0) * 840 * _ease_out_cubic((t - 0.3 - 0.3 * idx) / 0.8))
+        draw.rounded_rectangle([120, by + 40, 960, by + 82], radius=8, fill=(20, 28, 36))
+        if bw > 10:
+            draw.rounded_rectangle([120, by + 40, 120 + bw, by + 82], radius=8, fill=col)
+
+    # Delta chip pops once both bars have landed.
+    p_chip = _ease_out_cubic((t - 1.6) / 0.35)
+    if p_chip > 0:
+        ratio = KROOS_SWITCHES_P90 / MODRIC_SWITCHES_P90
+        chip = f"{ratio:.1f}X MODRIĆ"
+        b = draw.textbbox((0, 0), chip, font=fonts["label"])
+        cw = b[2] - b[0] + 36
+        cx = WIDTH - 120 - cw
+        cy = int(672 - (1.0 - p_chip) * 16)
+        draw.rounded_rectangle([cx, cy, cx + cw, cy + 46], radius=10, fill=(*NEON_GOLD, int(240 * p_chip)))
+        draw.text((cx + 18, cy + 4), chip, font=fonts["label"], fill=(*PURE_BLACK, int(255 * p_chip)))
+
+
+def _draw_cta_card(draw: ImageDraw.ImageDraw, t: float, beats: VerdictBeats, fonts: dict) -> None:
+    p_q = _ease_out_cubic((t - beats.cta_s + 0.15) / 0.4)
+    if p_q <= 0:
+        return
+    yq = int(1000 + (1.0 - p_q) * 60)
+    glow = 140 + int(100 * (0.5 + 0.5 * math.sin(t * 6.0)))
+    draw.rounded_rectangle(
+        [95, yq, WIDTH - 95, yq + 270],
+        radius=20,
+        fill=(*TOOLTIP_BG, int(245 * p_q)),
+        outline=(*NEON_GOLD, int(glow * p_q)),
+        width=3,
+    )
+    _draw_centered_text(draw, "CAN ANY CURRENT MADRID", yq + 32, fonts["h3"], TEXT_PRIMARY)
+    _draw_centered_text(draw, "MIDFIELDER MAKE THIS PASS?", yq + 94, fonts["h3"], NEON_GOLD)
+    if t >= beats.drop_s - 0.1:
+        cursor = "_" if int(t * 3.0) % 2 == 0 else " "
+        _draw_centered_text(draw, f"DROP ONE NAME BELOW{cursor}", yq + 180, fonts["sub"], NEON_CYAN)
+
+
+def _draw_part3_teaser(draw: ImageDraw.ImageDraw, t: float, beats: VerdictBeats, fonts: dict) -> None:
+    p_t = _ease_out_cubic((t - beats.drop_s) / 0.4)
+    if p_t <= 0:
+        return
+    y = int(1330 + (1.0 - p_t) * 30)
+    text = "NEXT · FILE 03 · WHO PLAYS LIKE KROOS?"
+    b = draw.textbbox((0, 0), text, font=fonts["label"])
+    w = b[2] - b[0] + 44
+    x = (WIDTH - w) // 2
+    draw.rounded_rectangle([x, y, x + w, y + 56], radius=28, outline=(*NEON_CYAN, int(220 * p_t)), width=2)
+    draw.text((x + 22, y + 8), text, font=fonts["label"], fill=(*NEON_CYAN, int(255 * p_t)))
+
+
 def _render_v6_verdict(
     t: float,
     dur: float,
     fonts: dict[str, ImageFont.FreeTypeFont | ImageFont.ImageFont],
     channel_name: str,
+    beats: VerdictBeats | None = None,
 ) -> Image.Image:
-    """Chapter 4: Per-90 verdict + direct comment-trigger debate question."""
+    """Chapter 4: per-90 stat with a live switch replay, then the comment question and Part 3 teaser."""
+    beats = beats or VerdictBeats(cta_s=dur * 0.55, drop_s=dur * 0.85)
     img = Image.new("RGB", (WIDTH, HEIGHT), PURE_BLACK)
     draw = ImageDraw.Draw(img, "RGBA")
 
     _draw_chapter_hud(draw, 3, t / max(dur, 0.01), fonts, channel_name)
     _draw_club_badge(draw, WIDTH // 2, 265, fonts)
+    _draw_stat_block(draw, t, fonts)
 
-    # Big per-90 hero stat
-    tick_p = _ease_out_cubic(t / 1.2)
-    _draw_centered_text(draw, f"{3.38 * tick_p:.1f}", 360, fonts["hero"], NEON_GOLD)
-    _draw_centered_text(draw, "SWITCHES > 35M PER 90", 510, fonts["h3"], TEXT_PRIMARY)
-    _draw_centered_text(
-        draw, "NEARLY DOUBLE LUKA MODRIĆ (1.9 / 90) · 45 TRACKED GAMES", 580, fonts["footer"], TEXT_MUTED
-    )
-
-    # Honest 0-based comparison bar (Kroos 3.4 vs Modric 1.9)
-    for idx, (name, val, col) in enumerate([("TONI KROOS", 3.38, NEON_GOLD), ("LUKA MODRIĆ", 1.91, NEON_CYAN)]):
-        by = 690 + idx * 105
-        draw.text((120, by), name, font=fonts["body"], fill=TEXT_PRIMARY)
-        bw = int((val / 4.0) * 840 * _ease_out_cubic((t - 0.3 * idx) / 0.8))
-        draw.rounded_rectangle([120, by + 40, 960, by + 82], radius=8, fill=(20, 28, 36))
-        if bw > 10:
-            draw.rounded_rectangle([120, by + 40, 120 + bw, by + 82], radius=8, fill=col)
-
-    # Comment-trigger debate card
-    p_q = _ease_out_cubic((t - 1.2) / 0.4)
-    if p_q > 0:
-        yq = int(990 + (1.0 - p_q) * 24)
-        draw.rounded_rectangle(
-            [95, yq, WIDTH - 95, yq + 265],
-            radius=20,
-            fill=TOOLTIP_BG,
-            outline=(*NEON_GOLD, 180),
-            width=2,
-        )
-        _draw_centered_text(draw, "CAN ANY CURRENT MADRID", yq + 32, fonts["h3"], TEXT_PRIMARY)
-        _draw_centered_text(draw, "MIDFIELDER MAKE THIS PASS?", yq + 94, fonts["h3"], NEON_GOLD)
-        _draw_centered_text(draw, "DROP ONE NAME BELOW.", yq + 178, fonts["sub"], NEON_CYAN)
+    replay_alpha = 1.0 - _ease_out_cubic((t - beats.cta_s + 0.3) / 0.35)
+    _draw_switch_replay(draw, t, replay_alpha * _ease_out_cubic((t - 0.6) / 0.4))
+    _draw_cta_card(draw, t, beats, fonts)
+    _draw_part3_teaser(draw, t, beats, fonts)
 
     _draw_centered_text(
         draw,
@@ -556,19 +628,48 @@ def render_v6_cover(
     )
     draw.rectangle([0, 0, WIDTH, HEIGHT], fill=(0, 0, 0, 125))
 
-    _draw_club_badge(draw, WIDTH // 2, 365, fonts)
-    _draw_centered_text(draw, "THE ONE PASS", 465, fonts["hero"], TEXT_PRIMARY)
-    _draw_centered_text(draw, "MADRID LOST.", 595, fonts["hero"], NEON_GOLD)
-    _draw_centered_text(draw, "63.1M · REAL STATSBOMB DATA", 755, fonts["label"], NEON_CYAN)
+    # Same promise as the video's hook so the grid tile and the reel never disagree.
+    _draw_club_badge(draw, WIDTH // 2, 330, fonts)
+    _draw_centered_text(draw, "THE ONE PASS", 405, fonts["hero"], TEXT_PRIMARY)
+    _draw_centered_text(draw, "MADRID CAN'T", 535, fonts["hero"], NEON_GOLD)
+    _draw_centered_text(draw, "REPLACE.", 665, fonts["hero"], NEON_GOLD)
+    _draw_centered_text(draw, "63.1M · REAL STATSBOMB DATA", 830, fonts["label"], NEON_CYAN)
 
     action = cutouts.get("kroos_action")
     if action is not None:
-        img.paste(action, ((WIDTH - action.width) // 2, 835), action)
+        small = action.resize((int(action.width * 0.82), int(action.height * 0.82)), Image.Resampling.LANCZOS)
+        img.paste(small, ((WIDTH - small.width) // 2, 900), small)
 
-    _draw_centered_text(draw, f"{channel_name.upper()}  ·  FILE 02", 1410, fonts["label"], TEXT_MUTED)
+    _draw_centered_text(draw, f"{channel_name.upper()}  ·  FILE 02", 1350, fonts["label"], TEXT_MUTED)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     img.save(output_path)
     return output_path
+
+
+# Per scene: (caption y, seconds of caption silence at scene start)
+CAPTION_LAYOUT = {"hook": (1560, 1.4), "pocket": (1585, 0.3), "proof": (1545, 0.3), "verdict": (1610, 0.5)}
+SILENT_DURATIONS = {"hook": 3.5, "pocket": 4.5, "proof": 6.0, "verdict": 6.0}
+
+
+def _make_v6_frame_fn(fonts: dict, cutouts: dict, madrid_switches: list, channel_name: str) -> FrameFn:
+    def frame_fn(scene: str, t: float, dur: float, cues: list[CaptionCue]) -> Image.Image:
+        mute_after = math.inf
+        if scene == "hook":
+            frame = _render_v6_hook(t, dur, fonts, cutouts, channel_name)
+        elif scene == "pocket":
+            frame = _render_v6_pocket(t, dur, fonts, cutouts, channel_name)
+        elif scene == "proof":
+            frame = _render_v6_proof(t, dur, fonts, madrid_switches, channel_name)
+        else:
+            beats = VerdictBeats.from_cues(cues, dur)
+            frame = _render_v6_verdict(t, dur, fonts, channel_name, beats)
+            # The CTA card shows the question, so captions step aside for it.
+            mute_after = beats.cta_s - 0.15
+        cap_y, suppress = CAPTION_LAYOUT[scene]
+        text = _active_caption(cues, t) if suppress <= t < mute_after else ""
+        return _draw_kinetic_caption(frame, text, fonts["caption"], y_center=cap_y) if text else frame
+
+    return frame_fn
 
 
 def render_reel_v6(
@@ -581,150 +682,12 @@ def render_reel_v6(
     channel_name: str = "Pitch Logic",
 ) -> Path:
     """Render Reel #2 in the v6 3D-pitch + chapter HUD + floating tooltip broadcast engine."""
-    ffmpeg = _resolve_ffmpeg()
-    fonts = _load_fonts()
-    cutouts = _load_cutout_assets()
     _, madrid_switches = _extract_passes(madrid_db)
-
-    output_mp4.parent.mkdir(parents=True, exist_ok=True)
-    srt_path = output_mp4.with_suffix(".srt")
-
-    with tempfile.TemporaryDirectory() as tmp_dir_str:
-        tmp_dir = Path(tmp_dir_str)
-        audio_path: Path | None = None
-
-        if with_voiceover:
-            scene_audios, audio_path = generate_story_voiceover(
-                ffmpeg_exe=ffmpeg,
-                work_dir=tmp_dir / "voice",
-                script=REEL_2_SCRIPT,
-                voice=voice,
-                rate=rate,
-                scene_pad_s=0.14,
-            )
-            write_srt_file(scene_audios, srt_path)
-            scenes: list[tuple[str, float, list[CaptionCue]]] = [
-                (sa.scene, sa.duration_s, sa.cues) for sa in scene_audios
-            ]
-        else:
-            scenes = [
-                ("hook", 3.5, []),
-                ("pocket", 4.5, []),
-                ("proof", 6.0, []),
-                ("verdict", 4.0, []),
-            ]
-
-        video_only_mp4 = tmp_dir / "video_only.mp4" if audio_path else output_mp4
-        cmd = [
-            ffmpeg,
-            "-y",
-            "-f",
-            "rawvideo",
-            "-vcodec",
-            "rawvideo",
-            "-pix_fmt",
-            "rgb24",
-            "-s",
-            f"{WIDTH}x{HEIGHT}",
-            "-r",
-            str(fps),
-            "-i",
-            "-",
-            "-c:v",
-            "libx264",
-            "-pix_fmt",
-            "yuv420p",
-            "-preset",
-            "fast",
-            "-crf",
-            "19",
-            "-movflags",
-            "+faststart",
-            str(video_only_mp4),
-        ]
-
-        proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
-        assert proc.stdin is not None
-        try:
-            for scene_name, dur, cues in scenes:
-                n_frames = math.ceil(dur * fps)
-                for i in range(n_frames):
-                    t = i / fps
-                    if scene_name == "hook":
-                        frame = _render_v6_hook(t, dur, fonts, cutouts, channel_name)
-                        cap_y, suppress = 1560, 1.4
-                    elif scene_name == "pocket":
-                        frame = _render_v6_pocket(t, dur, fonts, cutouts, channel_name)
-                        cap_y, suppress = 1585, 0.3
-                    elif scene_name == "proof":
-                        frame = _render_v6_proof(t, dur, fonts, madrid_switches, channel_name)
-                        cap_y, suppress = 1545, 0.3
-                    else:
-                        frame = _render_v6_verdict(t, dur, fonts, channel_name)
-                        cap_y, suppress = 1545, 0.5
-
-                    caption_text = _active_caption(cues, t) if t >= suppress else ""
-                    if caption_text:
-                        frame = _draw_kinetic_caption(frame, caption_text, fonts["caption"], y_center=cap_y)
-                    proc.stdin.write(frame.tobytes())
-
-            proc.stdin.close()
-            stderr = proc.stderr.read().decode("utf-8", errors="ignore") if proc.stderr else ""
-            ret = proc.wait()
-            if ret != 0:
-                raise RuntimeError(f"ffmpeg video encode failed (code {ret}): {stderr[-500:]}")
-        finally:
-            if proc.poll() is None:
-                proc.kill()
-
-        if audio_path is not None:
-            transitions: list[float] = []
-            acc_t = 0.0
-            for _, d, _ in scenes[:-1]:
-                acc_t += d
-                transitions.append(acc_t)
-            total_dur = sum(d for _, d, _ in scenes)
-            bed_wav = generate_sound_bed(total_dur, transitions, tmp_dir / "sound_bed.wav")
-
-            mux_cmd = [
-                ffmpeg,
-                "-y",
-                "-i",
-                str(video_only_mp4),
-                "-i",
-                str(audio_path),
-                "-i",
-                str(bed_wav),
-                "-i",
-                str(srt_path),
-                "-filter_complex",
-                "[1:a]volume=1.0[vo];[2:a]volume=0.30[bed];[vo][bed]amix=inputs=2:duration=first:dropout_transition=2[aout]",
-                "-map",
-                "0:v",
-                "-map",
-                "[aout]",
-                "-map",
-                "3:s",
-                "-c:v",
-                "copy",
-                "-c:a",
-                "aac",
-                "-b:a",
-                "192k",
-                "-c:s",
-                "mov_text",
-                "-metadata:s:s:0",
-                "language=eng",
-                "-shortest",
-                "-movflags",
-                "+faststart",
-                str(output_mp4),
-            ]
-            mux = subprocess.run(mux_cmd, capture_output=True, text=True, check=False)
-            if mux.returncode != 0:
-                raise RuntimeError(f"ffmpeg mux failed: {mux.stderr[-500:]}")
-
-    return output_mp4
+    frame_fn = _make_v6_frame_fn(_load_fonts(), _load_cutout_assets(), madrid_switches, channel_name)
+    return render_reel(
+        output_mp4, REEL_2_SCRIPT, frame_fn, SILENT_DURATIONS, CAPTION_DISPLAY,
+        fps=fps, with_voiceover=with_voiceover, voice=voice, rate=rate,
+    )  # fmt: skip
 
 
 if __name__ == "__main__":

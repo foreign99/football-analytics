@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 EXTERNAL_LA_LIGA = ROOT / "data" / "external" / "kroos_la_liga_2021_2024.json"
 EURO_REPORT = ROOT / "outputs" / "verification_report.json"
 MADRID_REPORT = ROOT / "outputs" / "verification_report_madrid.json"
+REEL_CLAIMS = ROOT / "outputs" / "reel_claims.json"
 
 
 def test_external_la_liga_passes_per_90_math_is_exact() -> None:
@@ -48,3 +49,37 @@ def test_verification_reports_pass_and_match_reel_claims() -> None:
 
     rm_xt = next(c["details"]["player_open_play_pass_xt"] for c in madrid["checks"] if c["name"] == "markov_xt_invariants")
     assert rm_xt["Luka Modrić"] > rm_xt["Toni Kroos"]
+
+
+def _reel_claims() -> dict:
+    data = json.loads(REEL_CLAIMS.read_text(encoding="utf-8"))
+    assert data["all_passed"] is True
+    return data
+
+
+def test_reel_02_on_screen_rates_match_verified_claims() -> None:
+    from football_analytics.reel_v6 import KROOS_SWITCHES_P90, MODRIC_SWITCHES_P90
+
+    r2 = _reel_claims()["reel_02"]["players"]
+    assert r2["Toni Kroos"]["switches_35m"] == 147
+    assert math.isclose(r2["Toni Kroos"]["switches_p90"], KROOS_SWITCHES_P90, abs_tol=0.005)
+    assert math.isclose(r2["Luka Modrić"]["switches_p90"], MODRIC_SWITCHES_P90, abs_tol=0.005)
+    # "Nearly double" must stay true: between 1.5x and 2x.
+    assert 1.5 <= KROOS_SWITCHES_P90 / MODRIC_SWITCHES_P90 < 2.0
+
+
+def test_reel_03_spoken_claims_match_verified_claims() -> None:
+    r3 = _reel_claims()["reel_03"]
+    assert r3["pool_size"] == 33 and r3["min_minutes"] == 270 and r3["n_features"] == 7
+    top = r3["ranking"]
+    assert [r["player"] for r in top[:3]] == ["Pierre-Emile Højbjerg", "Rodrigo Hernández Cascante", "Fabián Ruiz Peña"]
+    assert round(top[0]["similarity"], 2) == 0.87
+    # "Both stayed top five in every robustness test"
+    assert top[1]["top5_stability"] == 1.0 and top[2]["top5_stability"] == 1.0
+    tchou = next(r for r in top if r["player"] == "Aurélien Djani Tchouaméni")
+    assert tchou["rank"] == 5
+    assert r3["most_switches_p90"]["player"] == tchou["player"]
+    assert round(tchou["switches_p90"], 1) == 3.7
+    assert tchou["switches_p90"] > r3["kroos"]["switches_p90"]
+    assert round(r3["kroos"]["passes_p90"], 1) == 100.5
+    assert round(r3["most_passes_p90_excl_kroos"]["passes_p90"]) == 82
