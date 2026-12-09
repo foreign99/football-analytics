@@ -26,6 +26,12 @@ FrameFn = Callable[[str, float, float, list[CaptionCue]], Image.Image]
 MIX_FILTER = "[1:a]volume=1.0[vo];[2:a]volume=0.30[bed];[vo][bed]amix=inputs=2:duration=first:dropout_transition=2[aout]"
 
 
+def cue_start(cues: list[CaptionCue], first_word: str, nth: int = 0, default: float = 0.0) -> float:
+    """Scene-relative start of the nth caption cue whose first word is first_word."""
+    hits = [c.start_s for c in cues if c.text.split()[0].rstrip(":,?.") == first_word]
+    return hits[nth] if len(hits) > nth else default
+
+
 def _encode_cmd(ffmpeg: str, fps: int, out: Path) -> list[str]:
     return [
         ffmpeg, "-y", "-f", "rawvideo", "-vcodec", "rawvideo", "-pix_fmt", "rgb24",

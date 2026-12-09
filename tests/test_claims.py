@@ -83,3 +83,25 @@ def test_reel_03_spoken_claims_match_verified_claims() -> None:
     assert tchou["switches_p90"] > r3["kroos"]["switches_p90"]
     assert round(r3["kroos"]["passes_p90"], 1) == 100.5
     assert round(r3["most_passes_p90_excl_kroos"]["passes_p90"]) == 82
+
+
+def test_reel_04_spoken_claims_match_verified_claims() -> None:
+    c = json.loads((ROOT / "outputs" / "wc2026_claims.json").read_text(encoding="utf-8"))
+    assert c["passed"] is True
+    checks = c["checks"]
+    assert checks["team_matches"] == 208 and checks["matches_parsed"] == 104
+    assert c["pool_size"] == 96
+    kroos = c["kroos_benchmark"]
+    assert round(kroos["passes_p90"], 1) == 100.5
+    # "only one midfielder beat that"
+    assert [r["name"] for r in c["above_kroos_passes_p90"]] == ["Leandro PAREDES"]
+    top = c["top_passes_p90"]
+    assert [r["name"] for r in top[:3]] == ["Leandro PAREDES", "RODRI", "VITINHA"]
+    assert int(top[0]["passes_p90"]) == 107
+    assert round(top[0]["completion_pct"]) == 94
+    assert int(top[1]["passes_p90"]) == 99 and int(top[2]["passes_p90"]) == 95
+    assert c["next_best_after_top3"]["passes_p90"] == 87.5
+    # "Rodri, the world champion"
+    assert c["final"]["home"] == "Spain" and c["final"]["score"] == "1-0"
+    # "Paredes and Rodri also led every midfielder in completed line breaks"
+    assert [r["name"] for r in c["top_lb_comp_p90"][:2]] == ["Leandro PAREDES", "RODRI"]

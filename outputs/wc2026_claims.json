@@ -1,0 +1,893 @@
+{
+  "final": {
+    "match_no": 104,
+    "home": "Spain",
+    "away": "Argentina",
+    "score": "1-0",
+    "extra_time": true
+  },
+  "dataset": "FIFA Post Match Summary Reports, FIFA World Cup 2026 (fifatrainingcentre.com)",
+  "matches": 104,
+  "players": 1039,
+  "pool_rule": "FIFA team-sheet position MF in most appearances, 270+ minutes",
+  "pool_size": 96,
+  "kroos_benchmark": {
+    "source": "StatsBomb Open Data, Euro 2024 (5 Germany matches)",
+    "passes_att": 545,
+    "passes_comp": 489,
+    "minutes": 488.0,
+    "passes_p90": 100.51,
+    "completion_pct": 89.7
+  },
+  "comparable_with_kroos": [
+    "passes_p90",
+    "completion_pct"
+  ],
+  "fifa_only": [
+    "switches_p90",
+    "lb_comp_p90"
+  ],
+  "above_kroos_passes_p90": [
+    {
+      "rank": 1,
+      "name": "Leandro PAREDES",
+      "team": "Argentina",
+      "position": "MF",
+      "apps": 7,
+      "minutes": 473,
+      "passes_p90": 107.51,
+      "completion_pct": 94.2,
+      "switches_p90": 1.33,
+      "lb_comp_p90": 21.88
+    }
+  ],
+  "top_passes_p90": [
+    {
+      "rank": 1,
+      "name": "Leandro PAREDES",
+      "team": "Argentina",
+      "position": "MF",
+      "apps": 7,
+      "minutes": 473,
+      "passes_p90": 107.51,
+      "completion_pct": 94.2,
+      "switches_p90": 1.33,
+      "lb_comp_p90": 21.88
+    },
+    {
+      "rank": 2,
+      "name": "RODRI",
+      "team": "Spain",
+      "position": "MF",
+      "apps": 8,
+      "minutes": 726,
+      "passes_p90": 99.05,
+      "completion_pct": 93.5,
+      "switches_p90": 1.36,
+      "lb_comp_p90": 21.2
+    },
+    {
+      "rank": 3,
+      "name": "VITINHA",
+      "team": "Portugal",
+      "position": "MF",
+      "apps": 5,
+      "minutes": 381,
+      "passes_p90": 95.2,
+      "completion_pct": 94.0,
+      "switches_p90": 2.6,
+      "lb_comp_p90": 19.84
+    },
+    {
+      "rank": 4,
+      "name": "Nabil BENTALEB",
+      "team": "Algeria",
+      "position": "MF",
+      "apps": 4,
+      "minutes": 288,
+      "passes_p90": 87.5,
+      "completion_pct": 91.1,
+      "switches_p90": 0.31,
+      "lb_comp_p90": 18.12
+    },
+    {
+      "rank": 5,
+      "name": "Aleksandar PAVLOVIC",
+      "team": "Germany",
+      "position": "MF",
+      "apps": 4,
+      "minutes": 274,
+      "passes_p90": 85.4,
+      "completion_pct": 92.3,
+      "switches_p90": 0.33,
+      "lb_comp_p90": 18.39
+    },
+    {
+      "rank": 6,
+      "name": "PEDRI",
+      "team": "Spain",
+      "position": "MF",
+      "apps": 8,
+      "minutes": 500,
+      "passes_p90": 84.42,
+      "completion_pct": 89.6,
+      "switches_p90": 0.36,
+      "lb_comp_p90": 18.9
+    },
+    {
+      "rank": 7,
+      "name": "Fabian RUIZ",
+      "team": "Spain",
+      "position": "MF",
+      "apps": 8,
+      "minutes": 321,
+      "passes_p90": 83.27,
+      "completion_pct": 89.6,
+      "switches_p90": 0.84,
+      "lb_comp_p90": 16.82
+    },
+    {
+      "rank": 8,
+      "name": "Sander BERGE",
+      "team": "Norway",
+      "position": "MF",
+      "apps": 5,
+      "minutes": 480,
+      "passes_p90": 79.69,
+      "completion_pct": 96.9,
+      "switches_p90": 0.38,
+      "lb_comp_p90": 14.81
+    },
+    {
+      "rank": 9,
+      "name": "LEE Gihyuk",
+      "team": "Korea Republic",
+      "position": "MF",
+      "apps": 3,
+      "minutes": 270,
+      "passes_p90": 78.67,
+      "completion_pct": 91.9,
+      "switches_p90": 1.33,
+      "lb_comp_p90": 13.33
+    },
+    {
+      "rank": 10,
+      "name": "Pedro VITE",
+      "team": "Ecuador",
+      "position": "MF",
+      "apps": 4,
+      "minutes": 360,
+      "passes_p90": 74.25,
+      "completion_pct": 90.6,
+      "switches_p90": 0.5,
+      "lb_comp_p90": 18.75
+    }
+  ],
+  "next_best_after_top3": {
+    "rank": 4,
+    "name": "Nabil BENTALEB",
+    "team": "Algeria",
+    "position": "MF",
+    "apps": 4,
+    "minutes": 288,
+    "passes_p90": 87.5,
+    "completion_pct": 91.1,
+    "switches_p90": 0.31,
+    "lb_comp_p90": 18.12
+  },
+  "top_lb_comp_p90": [
+    {
+      "rank": 1,
+      "name": "Leandro PAREDES",
+      "team": "Argentina",
+      "position": "MF",
+      "apps": 7,
+      "minutes": 473,
+      "passes_p90": 107.51,
+      "completion_pct": 94.2,
+      "switches_p90": 1.33,
+      "lb_comp_p90": 21.88
+    },
+    {
+      "rank": 2,
+      "name": "RODRI",
+      "team": "Spain",
+      "position": "MF",
+      "apps": 8,
+      "minutes": 726,
+      "passes_p90": 99.05,
+      "completion_pct": 93.5,
+      "switches_p90": 1.36,
+      "lb_comp_p90": 21.2
+    },
+    {
+      "rank": 3,
+      "name": "Granit XHAKA",
+      "team": "Switzerland",
+      "position": "MF",
+      "apps": 6,
+      "minutes": 600,
+      "passes_p90": 70.5,
+      "completion_pct": 90.9,
+      "switches_p90": 1.2,
+      "lb_comp_p90": 20.55
+    },
+    {
+      "rank": 4,
+      "name": "VITINHA",
+      "team": "Portugal",
+      "position": "MF",
+      "apps": 5,
+      "minutes": 381,
+      "passes_p90": 95.2,
+      "completion_pct": 94.0,
+      "switches_p90": 2.6,
+      "lb_comp_p90": 19.84
+    },
+    {
+      "rank": 5,
+      "name": "PEDRI",
+      "team": "Spain",
+      "position": "MF",
+      "apps": 8,
+      "minutes": 500,
+      "passes_p90": 84.42,
+      "completion_pct": 89.6,
+      "switches_p90": 0.36,
+      "lb_comp_p90": 18.9
+    },
+    {
+      "rank": 6,
+      "name": "MARAWAN ATTIA",
+      "team": "Egypt",
+      "position": "MF",
+      "apps": 5,
+      "minutes": 435,
+      "passes_p90": 73.86,
+      "completion_pct": 87.7,
+      "switches_p90": 1.66,
+      "lb_comp_p90": 18.83
+    },
+    {
+      "rank": 7,
+      "name": "Pedro VITE",
+      "team": "Ecuador",
+      "position": "MF",
+      "apps": 4,
+      "minutes": 360,
+      "passes_p90": 74.25,
+      "completion_pct": 90.6,
+      "switches_p90": 0.5,
+      "lb_comp_p90": 18.75
+    },
+    {
+      "rank": 8,
+      "name": "Aleksandar PAVLOVIC",
+      "team": "Germany",
+      "position": "MF",
+      "apps": 4,
+      "minutes": 274,
+      "passes_p90": 85.4,
+      "completion_pct": 92.3,
+      "switches_p90": 0.33,
+      "lb_comp_p90": 18.39
+    },
+    {
+      "rank": 9,
+      "name": "Nabil BENTALEB",
+      "team": "Algeria",
+      "position": "MF",
+      "apps": 4,
+      "minutes": 288,
+      "passes_p90": 87.5,
+      "completion_pct": 91.1,
+      "switches_p90": 0.31,
+      "lb_comp_p90": 18.12
+    },
+    {
+      "rank": 10,
+      "name": "Fabian RUIZ",
+      "team": "Spain",
+      "position": "MF",
+      "apps": 8,
+      "minutes": 321,
+      "passes_p90": 83.27,
+      "completion_pct": 89.6,
+      "switches_p90": 0.84,
+      "lb_comp_p90": 16.82
+    }
+  ],
+  "pool_points": [
+    {
+      "name": "Leandro PAREDES",
+      "team": "Argentina",
+      "passes_p90": 107.51,
+      "completion_pct": 94.2
+    },
+    {
+      "name": "RODRI",
+      "team": "Spain",
+      "passes_p90": 99.05,
+      "completion_pct": 93.5
+    },
+    {
+      "name": "VITINHA",
+      "team": "Portugal",
+      "passes_p90": 95.2,
+      "completion_pct": 94.0
+    },
+    {
+      "name": "Nabil BENTALEB",
+      "team": "Algeria",
+      "passes_p90": 87.5,
+      "completion_pct": 91.1
+    },
+    {
+      "name": "Aleksandar PAVLOVIC",
+      "team": "Germany",
+      "passes_p90": 85.4,
+      "completion_pct": 92.3
+    },
+    {
+      "name": "PEDRI",
+      "team": "Spain",
+      "passes_p90": 84.42,
+      "completion_pct": 89.6
+    },
+    {
+      "name": "Fabian RUIZ",
+      "team": "Spain",
+      "passes_p90": 83.27,
+      "completion_pct": 89.6
+    },
+    {
+      "name": "Sander BERGE",
+      "team": "Norway",
+      "passes_p90": 79.69,
+      "completion_pct": 96.9
+    },
+    {
+      "name": "LEE Gihyuk",
+      "team": "Korea Republic",
+      "passes_p90": 78.67,
+      "completion_pct": 91.9
+    },
+    {
+      "name": "Pedro VITE",
+      "team": "Ecuador",
+      "passes_p90": 74.25,
+      "completion_pct": 90.6
+    },
+    {
+      "name": "MARAWAN ATTIA",
+      "team": "Egypt",
+      "passes_p90": 73.86,
+      "completion_pct": 87.7
+    },
+    {
+      "name": "Moises CAICEDO",
+      "team": "Ecuador",
+      "passes_p90": 73.75,
+      "completion_pct": 89.5
+    },
+    {
+      "name": "Granit XHAKA",
+      "team": "Switzerland",
+      "passes_p90": 70.5,
+      "completion_pct": 90.9
+    },
+    {
+      "name": "Martin ODEGAARD",
+      "team": "Norway",
+      "passes_p90": 70.13,
+      "completion_pct": 87.7
+    },
+    {
+      "name": "Luka MODRIC",
+      "team": "Croatia",
+      "passes_p90": 69.97,
+      "completion_pct": 90.7
+    },
+    {
+      "name": "Neil EL AYNAOUI",
+      "team": "Morocco",
+      "passes_p90": 69.22,
+      "completion_pct": 93.5
+    },
+    {
+      "name": "Mateo KOVACIC",
+      "team": "Croatia",
+      "passes_p90": 68.82,
+      "completion_pct": 95.2
+    },
+    {
+      "name": "Enzo FERNANDEZ",
+      "team": "Argentina",
+      "passes_p90": 67.7,
+      "completion_pct": 92.5
+    },
+    {
+      "name": "James RODRIGUEZ",
+      "team": "Colombia",
+      "passes_p90": 67.29,
+      "completion_pct": 84.0
+    },
+    {
+      "name": "Florian WIRTZ",
+      "team": "Germany",
+      "passes_p90": 67.19,
+      "completion_pct": 82.3
+    },
+    {
+      "name": "Lewis FERGUSON",
+      "team": "Scotland",
+      "passes_p90": 67.0,
+      "completion_pct": 92.0
+    },
+    {
+      "name": "Idrissa Gana GUEYE",
+      "team": "Senegal",
+      "passes_p90": 66.76,
+      "completion_pct": 90.0
+    },
+    {
+      "name": "Frenkie DE JONG",
+      "team": "Netherlands",
+      "passes_p90": 66.07,
+      "completion_pct": 92.2
+    },
+    {
+      "name": "Teboho MOKOENA",
+      "team": "South Africa",
+      "passes_p90": 65.33,
+      "completion_pct": 89.8
+    },
+    {
+      "name": "Azzedine OUNAHI",
+      "team": "Morocco",
+      "passes_p90": 64.73,
+      "completion_pct": 89.2
+    },
+    {
+      "name": "Stephen EUSTAQUIO",
+      "team": "Canada",
+      "passes_p90": 64.52,
+      "completion_pct": 86.8
+    },
+    {
+      "name": "Aurelien TCHOUAMENI",
+      "team": "France",
+      "passes_p90": 63.5,
+      "completion_pct": 94.1
+    },
+    {
+      "name": "Elliot ANDERSON",
+      "team": "England",
+      "passes_p90": 63.17,
+      "completion_pct": 89.0
+    },
+    {
+      "name": "Ayyoub BOUADDI",
+      "team": "Morocco",
+      "passes_p90": 61.88,
+      "completion_pct": 89.8
+    },
+    {
+      "name": "Manu KONE",
+      "team": "France",
+      "passes_p90": 61.32,
+      "completion_pct": 92.0
+    },
+    {
+      "name": "Fares CHAIBI",
+      "team": "Algeria",
+      "passes_p90": 61.0,
+      "completion_pct": 90.2
+    },
+    {
+      "name": "Nicolas RASKIN",
+      "team": "Belgium",
+      "passes_p90": 60.88,
+      "completion_pct": 85.7
+    },
+    {
+      "name": "Tyler ADAMS",
+      "team": "USA",
+      "passes_p90": 60.79,
+      "completion_pct": 91.3
+    },
+    {
+      "name": "JOAO NEVES",
+      "team": "Portugal",
+      "passes_p90": 60.08,
+      "completion_pct": 94.6
+    },
+    {
+      "name": "Jefferson LERMA",
+      "team": "Colombia",
+      "passes_p90": 59.85,
+      "completion_pct": 88.3
+    },
+    {
+      "name": "Rodrigo DE PAUL",
+      "team": "Argentina",
+      "passes_p90": 59.45,
+      "completion_pct": 91.7
+    },
+    {
+      "name": "BRUNO FERNANDES",
+      "team": "Portugal",
+      "passes_p90": 59.29,
+      "completion_pct": 86.0
+    },
+    {
+      "name": "Rodrigo BENTANCUR",
+      "team": "Uruguay",
+      "passes_p90": 58.0,
+      "completion_pct": 90.2
+    },
+    {
+      "name": "Marko STAMENIC",
+      "team": "New Zealand",
+      "passes_p90": 57.0,
+      "completion_pct": 91.2
+    },
+    {
+      "name": "Jhon ARIAS",
+      "team": "Colombia",
+      "passes_p90": 56.54,
+      "completion_pct": 94.6
+    },
+    {
+      "name": "Declan RICE",
+      "team": "England",
+      "passes_p90": 54.64,
+      "completion_pct": 91.8
+    },
+    {
+      "name": "Daichi KAMADA",
+      "team": "Japan",
+      "passes_p90": 54.38,
+      "completion_pct": 85.0
+    },
+    {
+      "name": "Adrien RABIOT",
+      "team": "France",
+      "passes_p90": 54.0,
+      "completion_pct": 92.0
+    },
+    {
+      "name": "CASEMIRO",
+      "team": "Brazil",
+      "passes_p90": 53.05,
+      "completion_pct": 89.3
+    },
+    {
+      "name": "Fredrik AURSNES",
+      "team": "Norway",
+      "passes_p90": 53.05,
+      "completion_pct": 88.8
+    },
+    {
+      "name": "LEE Kangin",
+      "team": "Korea Republic",
+      "passes_p90": 53.0,
+      "completion_pct": 88.1
+    },
+    {
+      "name": "Leroy SANE",
+      "team": "Germany",
+      "passes_p90": 51.86,
+      "completion_pct": 85.2
+    },
+    {
+      "name": "Erik LIRA",
+      "team": "Mexico",
+      "passes_p90": 51.76,
+      "completion_pct": 91.5
+    },
+    {
+      "name": "Alexis MAC ALLISTER",
+      "team": "Argentina",
+      "passes_p90": 51.67,
+      "completion_pct": 91.4
+    },
+    {
+      "name": "EMAM ASHOUR",
+      "team": "Egypt",
+      "passes_p90": 50.9,
+      "completion_pct": 85.0
+    },
+    {
+      "name": "Thomas PARTEY",
+      "team": "Ghana",
+      "passes_p90": 50.67,
+      "completion_pct": 88.2
+    },
+    {
+      "name": "Remo FREULER",
+      "team": "Switzerland",
+      "passes_p90": 49.09,
+      "completion_pct": 92.3
+    },
+    {
+      "name": "Franck KESSIE",
+      "team": "Côte d'Ivoire",
+      "passes_p90": 48.76,
+      "completion_pct": 87.8
+    },
+    {
+      "name": "Youri TIELEMANS",
+      "team": "Belgium",
+      "passes_p90": 48.32,
+      "completion_pct": 86.7
+    },
+    {
+      "name": "MOHANAD LASHIN",
+      "team": "Egypt",
+      "passes_p90": 47.75,
+      "completion_pct": 88.5
+    },
+    {
+      "name": "Hans VANAKEN",
+      "team": "Belgium",
+      "passes_p90": 46.42,
+      "completion_pct": 93.3
+    },
+    {
+      "name": "Denis ZAKARIA",
+      "team": "Switzerland",
+      "passes_p90": 46.25,
+      "completion_pct": 86.5
+    },
+    {
+      "name": "Bilal EL KHANNOUSS",
+      "team": "Morocco",
+      "passes_p90": 45.97,
+      "completion_pct": 78.2
+    },
+    {
+      "name": "Weston McKENNIE",
+      "team": "USA",
+      "passes_p90": 44.39,
+      "completion_pct": 78.6
+    },
+    {
+      "name": "Nicolas SEIWALD",
+      "team": "Austria",
+      "passes_p90": 43.71,
+      "completion_pct": 92.2
+    },
+    {
+      "name": "Kaishu SANO",
+      "team": "Japan",
+      "passes_p90": 43.67,
+      "completion_pct": 94.7
+    },
+    {
+      "name": "Felix NMECHA",
+      "team": "Germany",
+      "passes_p90": 43.35,
+      "completion_pct": 91.6
+    },
+    {
+      "name": "Kevin DE BRUYNE",
+      "team": "Belgium",
+      "passes_p90": 43.02,
+      "completion_pct": 82.7
+    },
+    {
+      "name": "Aiden ONEILL",
+      "team": "Australia",
+      "passes_p90": 43.0,
+      "completion_pct": 82.6
+    },
+    {
+      "name": "BRUNO GUIMARAES",
+      "team": "Brazil",
+      "passes_p90": 42.86,
+      "completion_pct": 80.5
+    },
+    {
+      "name": "Leandro BACUNA",
+      "team": "Curaçao",
+      "passes_p90": 41.67,
+      "completion_pct": 86.4
+    },
+    {
+      "name": "Malik TILLMAN",
+      "team": "USA",
+      "passes_p90": 41.21,
+      "completion_pct": 79.1
+    },
+    {
+      "name": "Hannibal MEJBRI",
+      "team": "Tunisia",
+      "passes_p90": 41.0,
+      "completion_pct": 76.4
+    },
+    {
+      "name": "Alex BAENA",
+      "team": "Spain",
+      "passes_p90": 40.2,
+      "completion_pct": 81.7
+    },
+    {
+      "name": "KEVIN PINA",
+      "team": "Cabo Verde",
+      "passes_p90": 40.0,
+      "completion_pct": 85.9
+    },
+    {
+      "name": "Samuel MOUTOUSSAMY",
+      "team": "Congo DR",
+      "passes_p90": 39.73,
+      "completion_pct": 83.0
+    },
+    {
+      "name": "Petar SUCIC",
+      "team": "Croatia",
+      "passes_p90": 39.69,
+      "completion_pct": 86.6
+    },
+    {
+      "name": "Konrad LAIMER",
+      "team": "Austria",
+      "passes_p90": 37.5,
+      "completion_pct": 86.7
+    },
+    {
+      "name": "NOOR ALRAWABDEH",
+      "team": "Jordan",
+      "passes_p90": 37.0,
+      "completion_pct": 75.7
+    },
+    {
+      "name": "Ibrahim MAZA",
+      "team": "Algeria",
+      "passes_p90": 36.05,
+      "completion_pct": 78.7
+    },
+    {
+      "name": "Patrick BERG",
+      "team": "Norway",
+      "passes_p90": 35.27,
+      "completion_pct": 92.5
+    },
+    {
+      "name": "Jamal MUSIALA",
+      "team": "Germany",
+      "passes_p90": 34.54,
+      "completion_pct": 82.7
+    },
+    {
+      "name": "Keito NAKAMURA",
+      "team": "Japan",
+      "passes_p90": 33.97,
+      "completion_pct": 85.5
+    },
+    {
+      "name": "JAMIRO MONTEIRO",
+      "team": "Cabo Verde",
+      "passes_p90": 33.71,
+      "completion_pct": 82.1
+    },
+    {
+      "name": "Jude BELLINGHAM",
+      "team": "England",
+      "passes_p90": 33.7,
+      "completion_pct": 82.7
+    },
+    {
+      "name": "Ritsu DOAN",
+      "team": "Japan",
+      "passes_p90": 33.63,
+      "completion_pct": 84.8
+    },
+    {
+      "name": "Ryan GRAVENBERCH",
+      "team": "Netherlands",
+      "passes_p90": 32.68,
+      "completion_pct": 88.1
+    },
+    {
+      "name": "Morgan ROGERS",
+      "team": "England",
+      "passes_p90": 32.51,
+      "completion_pct": 84.3
+    },
+    {
+      "name": "Scott McTOMINAY",
+      "team": "Scotland",
+      "passes_p90": 32.0,
+      "completion_pct": 90.6
+    },
+    {
+      "name": "Marcel SABITZER",
+      "team": "Austria",
+      "passes_p90": 31.5,
+      "completion_pct": 74.6
+    },
+    {
+      "name": "Diego GOMEZ",
+      "team": "Paraguay",
+      "passes_p90": 29.51,
+      "completion_pct": 79.2
+    },
+    {
+      "name": "Yasin AYARI",
+      "team": "Sweden",
+      "passes_p90": 28.24,
+      "completion_pct": 78.5
+    },
+    {
+      "name": "Matias GALARZA",
+      "team": "Paraguay",
+      "passes_p90": 26.08,
+      "completion_pct": 72.6
+    },
+    {
+      "name": "Fabian RIEDER",
+      "team": "Switzerland",
+      "passes_p90": 25.84,
+      "completion_pct": 81.6
+    },
+    {
+      "name": "Martin BATURINA",
+      "team": "Croatia",
+      "passes_p90": 25.83,
+      "completion_pct": 86.0
+    },
+    {
+      "name": "Connor METCALFE",
+      "team": "Australia",
+      "passes_p90": 22.86,
+      "completion_pct": 81.2
+    },
+    {
+      "name": "Ismael SAIBARI",
+      "team": "Morocco",
+      "passes_p90": 22.21,
+      "completion_pct": 84.2
+    },
+    {
+      "name": "Andres CUBAS",
+      "team": "Paraguay",
+      "passes_p90": 21.94,
+      "completion_pct": 82.9
+    },
+    {
+      "name": "Miguel ALMIRON",
+      "team": "Paraguay",
+      "passes_p90": 20.94,
+      "completion_pct": 73.1
+    },
+    {
+      "name": "MOSTAFA ZICO",
+      "team": "Egypt",
+      "passes_p90": 19.92,
+      "completion_pct": 68.7
+    },
+    {
+      "name": "Antoine SEMENYO",
+      "team": "Ghana",
+      "passes_p90": 17.0,
+      "completion_pct": 76.5
+    }
+  ],
+  "checks": {
+    "team_matches": 208,
+    "passes_match_fifa_team_totals": true,
+    "line_breaks_match_fifa_team_totals": true,
+    "minutes_within_11_x_match_length": true,
+    "mismatches": {
+      "passes": [],
+      "line_breaks": [],
+      "minutes": []
+    },
+    "matches_parsed": 104,
+    "sql_aggregation_equals_pandas": true,
+    "completed_never_exceeds_attempted": true
+  },
+  "passed": true
+}
